@@ -1,0 +1,1680 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#075638" />
+  <title>VINAPACO HRMS — Quản Lý Nhân Sự Hợp Nhất</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            vp: {
+              primary: '#087b4b',
+              dark: '#075638',
+              soft: '#e8f6ed',
+              bg: '#f3faf6',
+              border: '#cde5d6'
+            }
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS 0.20.2 -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- Google Identity Services (OAuth 2.0) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --vp-primary: #087b4b;
+      --vp-dark: #075638;
+      --vp-soft: #e8f6ed;
+      --vp-bg: #f3faf6;
+      --vp-border: #cde5d6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: var(--vp-bg);
+      color: #163b2a;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .vp-header {
+      background: linear-gradient(105deg, #075638 0%, #087b4b 55%, #0d9660 100%);
+      border-bottom: 4px solid #9de3b9;
+    }
+    .vp-tab-btn.active {
+      background-color: var(--vp-soft);
+      color: var(--vp-primary);
+      border-bottom-color: var(--vp-primary);
+      font-weight: 800;
+    }
+    .hr-table th, .hr-table td {
+      border: 1px solid #d5e6dc;
+      padding: 6px 8px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .hr-table thead th {
+      background-color: #eaf6ee;
+      color: #075638;
+      font-weight: 700;
+      text-align: center;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .row-warn { background-color: #fffbeb !important; }
+    .row-warn:hover { background-color: #fef3c7 !important; }
+    .row-danger { background-color: #fef2f2 !important; }
+    .row-danger:hover { background-color: #fee2e2 !important; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #eaf4ee; }
+    ::-webkit-scrollbar-thumb { background: #9bc7ad; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #087b4b; }
+    @media (max-width: 767px) {
+      main { padding-bottom: 84px !important; }
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER THƯƠNG HIỆU VINAPACO -->
+  <header class="vp-header text-white shadow-md no-print sticky top-0 z-40">
+    <div class="w-full px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/15 border border-white/30 flex items-center justify-center font-extrabold text-xs sm:text-sm tracking-tight shadow-inner shrink-0">
+          VP
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-200 truncate">VINAPACO • Tổng công ty Giấy Việt Nam</span>
+            <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-bold rounded-full bg-white/15 text-emerald-100 border border-white/25">48 Cột</span>
+          </div>
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight truncate">HỆ THỐNG QUẢN LÝ NHÂN SỰ HỢP NHẤT</h1>
+        </div>
+      </div>
+
+      <!-- Right Controls: Drive Status + Save + Payroll -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" onclick="switchModule('gdrive')" id="driveStatusBtn"
+                class="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition"
+                title="Mở Kho Lưu trữ Google Drive">
+          <span id="driveStatusDot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          <i class="fa-brands fa-google-drive text-xs"></i>
+          <span id="driveStatusText" class="hidden sm:inline">Chưa kết nối</span>
+        </button>
+
+        <button type="button" onclick="driveQuickSaveSnapshot()"
+                class="min-h-[38px] px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/35 border border-emerald-200/40 text-white text-[11px] sm:text-xs font-bold flex items-center gap-1.5 transition"
+                title="Lưu nhanh bản sao lưu lên Google Drive">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span class="hidden md:inline">Lưu Drive</span>
+        </button>
+
+        <button type="button" onclick="syncToPayrollBridge()"
+                class="min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] sm:text-xs shadow-lg flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-calculator"></i>
+          <span class="hidden sm:inline">Bộ Tính Lương 01a-LĐTL</span>
+          <span class="sm:hidden">Lương</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- THANH CHUYỂN NHANH 9 PHÂN HỆ (Desktop / Tablet) -->
+    <nav class="hidden md:block bg-white/95 backdrop-blur border-t border-emerald-200 px-3 overflow-x-auto">
+      <div class="flex items-center gap-1 min-w-max" id="mainNavTabs">
+        <button data-mod="staff360" onclick="switchModule('staff360')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">01. Hồ sơ Nhân sự 360°</button>
+        <button data-mod="attendanceLeave" onclick="switchModule('attendanceLeave')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">02. Chấm công &amp; Phép</button>
+        <button data-mod="unitPayroll" onclick="switchModule('unitPayroll')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">03. Tính lương Nhanh</button>
+        <button data-mod="hrAnalytics" onclick="switchModule('hrAnalytics')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">04. Dashboard Phân tích</button>
+        <button data-mod="importWizard" onclick="switchModule('importWizard')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">05. Nạp &amp; Chuẩn hóa</button>
+        <button data-mod="decisions" onclick="switchModule('decisions')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">06. Sổ Quyết định</button>
+        <button data-mod="benchmarks" onclick="switchModule('benchmarks')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">07. Cân đối Định biên</button>
+        <button data-mod="alerts" onclick="switchModule('alerts')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">08. Cảnh báo Nghỉ hưu</button>
+        <button data-mod="gdrive" onclick="switchModule('gdrive')" class="vp-tab-btn px-3.5 py-2.5 text-xs border-b-2 border-transparent text-slate-600 hover:bg-emerald-50 transition">
+          <i class="fa-brands fa-google-drive mr-1 text-[#087b4b]"></i>09. Google Drive Hub
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- BANNER CẢNH BÁO ĐỒNG BỘ ĐA THIẾT BỊ -->
+  <div id="syncConflictBanner" class="hidden bg-amber-50 border-b border-amber-300 px-4 py-2.5 text-xs text-amber-950 no-print">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 font-semibold">
+        <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+        <span id="syncConflictText">Phát hiện bản dữ liệu mới hơn trên Google Drive từ thiết bị khác.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openLatestDriveRestorePreview()" class="px-3 py-1.5 rounded-lg bg-[#087b4b] hover:bg-[#075638] text-white font-bold">Xem trước &amp; Đồng bộ</button>
+        <button onclick="dismissConflictBanner()" class="px-2.5 py-1.5 rounded-lg bg-white border border-amber-300 font-semibold">Bỏ qua</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="vpToast" class="fixed top-20 right-4 z-[100] hidden max-w-sm w-[calc(100%-2rem)] sm:w-auto rounded-xl border border-emerald-300 bg-white shadow-xl p-3.5 text-xs font-semibold text-emerald-950 flex items-center gap-2.5">
+    <span id="vpToastIcon" class="w-6 h-6 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold shrink-0">✓</span>
+    <span id="vpToastText" class="flex-1"></span>
+    <button onclick="hideToast()" class="text-slate-400 hover:text-slate-700 font-bold text-base leading-none">×</button>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 w-full px-3 sm:px-4 py-3 sm:py-4 space-y-4">
+    <div id="moduleViewport"></div>
+  </main>
+
+  <footer class="bg-white border-t border-emerald-100 px-4 py-2.5 text-center text-[11px] text-slate-500 no-print hidden md:block">
+    VINAPACO HRMS — Lưu trữ an toàn cục bộ (SafeStorage) &amp; Đồng bộ đa thiết bị Google Drive. Liên kết trực tiếp với <strong>Payroll_2.html</strong> (Mẫu 01a-LĐTL).
+  </footer>
+
+  <!-- MOBILE BOTTOM TAB BAR (md:hidden) -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-emerald-200 shadow-[0_-4px_16px_rgba(7,86,56,0.08)] no-print">
+    <div class="grid grid-cols-5 h-16">
+      <button onclick="switchModule('staff360')" data-mnav="staff360" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-500 min-h-[44px]">
+        <i class="fa-solid fa-users text-base"></i><span>Hồ sơ</span>
+      </button>
+      <button onclick="switchModule('attendanceLeave')" data-mnav="attendanceLeave" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-500 min-h-[44px]">
+        <i class="fa-solid fa-calendar-check text-base"></i><span>Chấm công</span>
+      </button>
+      <button onclick="switchModule('hrAnalytics')" data-mnav="hrAnalytics" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-500 min-h-[44px]">
+        <i class="fa-solid fa-chart-pie text-base"></i><span>Phân tích</span>
+      </button>
+      <button onclick="switchModule('gdrive')" data-mnav="gdrive" class="mobile-nav-btn flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-500 min-h-[44px]">
+        <i class="fa-brands fa-google-drive text-base"></i><span>Drive</span>
+      </button>
+      <button onclick="openMobileMenu()" class="flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-slate-500 min-h-[44px]">
+        <i class="fa-solid fa-bars text-base"></i><span>Menu</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MOBILE MENU DRAWER (ALL 9 MODULES) -->
+  <div id="mobileMenuDrawer" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] hidden z-[70] flex items-end md:hidden">
+    <div class="bg-white w-full rounded-t-3xl p-5 space-y-3 max-h-[82vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <span class="font-extrabold text-[#075638] text-sm">Danh mục 9 Phân hệ</span>
+        <button onclick="closeMobileMenu()" class="w-9 h-9 rounded-full bg-slate-100 font-bold text-lg">×</button>
+      </div>
+      <div class="grid grid-cols-1 gap-1.5 text-sm font-semibold">
+        <button onclick="switchModule('staff360');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl bg-emerald-50/70 text-[#075638] text-left flex items-center gap-3"><i class="fa-solid fa-users w-5"></i>01. Hồ sơ Nhân sự 360° (48 cột)</button>
+        <button onclick="switchModule('attendanceLeave');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl hover:bg-slate-50 text-slate-700 text-left flex items-center gap-3"><i class="fa-solid fa-calendar-check w-5"></i>02. Chấm công &amp; Phép năm</button>
+        <button onclick="switchModule('unitPayroll');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl hover:bg-slate-50 text-slate-700 text-left flex items-center gap-3"><i class="fa-solid fa-money-check-dollar w-5"></i>03. Tính lương Nhanh Đơn vị</button>
+        <button onclick="switchModule('hrAnalytics');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl hover:bg-slate-50 text-slate-700 text-left flex items-center gap-3"><i class="fa-solid fa-chart-pie w-5"></i>04. Dashboard Phân tích</button>
+        <button onclick="switchModule('importWizard');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl hover:bg-slate-50 text-slate-700 text-left flex items-center gap-3"><i class="fa-solid fa-file-import w-5"></i>05. Nạp &amp; Chuẩn hóa Excel</button>
+        <button onclick="switchModule('decisions');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl hover:bg-slate-50 text-slate-700 text-left flex items-center gap-3"><i class="fa-solid fa-file-signature w-5"></i>06. Sổ Quyết định &amp; Mẫu TCT</button>
+        <button onclick="switchModule('benchmarks');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl hover:bg-slate-50 text-slate-700 text-left flex items-center gap-3"><i class="fa-solid fa-scale-balanced w-5"></i>07. Cân đối Định biên 3 Mốc</button>
+        <button onclick="switchModule('alerts');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl hover:bg-slate-50 text-slate-700 text-left flex items-center gap-3"><i class="fa-solid fa-clock-rotate-left w-5"></i>08. Cảnh báo Nghỉ hưu</button>
+        <button onclick="switchModule('gdrive');closeMobileMenu()" class="min-h-[44px] px-4 rounded-xl bg-emerald-50 text-[#075638] text-left flex items-center gap-3"><i class="fa-brands fa-google-drive w-5"></i>09. Kho Google Drive &amp; Đồng bộ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DRAWER: THÊM MỚI / XEM CHI TIẾT HỒ SƠ 360° (6 TAB) -->
+  <div id="staffDrawer" class="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] hidden z-[65] flex justify-end">
+    <div class="bg-white w-full max-w-3xl h-full shadow-2xl flex flex-col border-l border-emerald-200">
+      <div class="vp-header text-white px-4 sm:px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-emerald-200 font-bold">Hồ sơ Nhân sự 360° (Đầy đủ 48 trường)</div>
+          <h3 id="drawerTitle" class="font-extrabold text-sm md:text-base mt-0.5">Chi tiết nhân sự</h3>
+        </div>
+        <button onclick="closeStaffDrawer()" class="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-lg">×</button>
+      </div>
+      <div id="drawerTabs" class="bg-emerald-50 border-b border-emerald-200 px-3 pt-2 flex gap-1 overflow-x-auto text-xs"></div>
+      <form id="staffDrawerForm" onsubmit="saveStaffDrawer(event)" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 text-xs"></form>
+      <div class="bg-slate-50 border-t border-slate-200 px-4 sm:px-5 py-3 flex items-center justify-between gap-2">
+        <button type="button" id="drawerDeleteBtn" onclick="deleteCurrentStaff()" class="min-h-[40px] px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs hidden">🗑 Xóa</button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" onclick="closeStaffDrawer()" class="min-h-[40px] px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold">Đóng</button>
+          <button type="submit" form="staffDrawerForm" class="min-h-[40px] px-5 py-2 rounded-lg bg-[#087b4b] hover:bg-[#075638] text-white text-xs font-extrabold shadow-sm">💾 Lưu Hồ sơ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL XEM TRƯỚC BỘ TÍNH LƯƠNG PAYROLL_2.HTML -->
+  <div id="payrollModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm hidden z-[75] p-2 md:p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl w-full h-full max-w-[98vw] max-h-[95vh] shadow-2xl border border-emerald-200 flex flex-col overflow-hidden">
+      <div class="vp-header text-white px-4 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-base">💰</span>
+          <div>
+            <div class="font-extrabold text-xs md:text-sm">BỘ CHẤM CÔNG &amp; TÍNH LƯƠNG 01a-LĐTL (Payroll_2.html)</div>
+            <div class="text-[10px] text-emerald-100">Giữ nguyên toàn bộ 11 tab và công thức tính lương hoàn chỉnh</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="Payroll_2.html" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs">↗ Tab mới</a>
+          <button onclick="closePayrollModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-lg">×</button>
+        </div>
+      </div>
+      <iframe id="payrollIframe" src="about:blank" class="flex-1 w-full border-0 bg-white"></iframe>
+    </div>
+  </div>
+
+  <!-- MODAL NẠP NHANH NHÂN SỰ CHO TỪNG ĐƠN VỊ -->
+  <div id="unitImportModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-[75] p-2 sm:p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] shadow-2xl border border-emerald-200 flex flex-col overflow-hidden">
+      <div class="vp-header text-white px-5 py-3 flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] uppercase tracking-wider text-emerald-200 font-bold">Nạp nhanh nhân sự theo đơn vị (Chuẩn 48 cột)</div>
+          <h3 class="font-extrabold text-sm md:text-base">📥 Nạp file Excel / CSV riêng cho từng đơn vị</h3>
+        </div>
+        <button type="button" onclick="closeUnitImportModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white font-bold text-lg">×</button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 md:p-5 space-y-4 text-xs" id="unitImportModalBody"></div>
+    </div>
+  </div>
+
+  <!-- MODAL RESTORE PREVIEW TỪ GOOGLE DRIVE -->
+  <div id="driveRestoreModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-[80] p-4 flex items-center justify-center">
+    <div class="bg-white rounded-2xl border border-emerald-200 shadow-2xl w-full max-w-lg overflow-hidden">
+      <div class="px-5 py-4 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-amber-950 text-sm">🛡 Xác nhận Khôi phục từ Google Drive</h3>
+          <p class="text-[11px] text-amber-800">So sánh dữ liệu hiện tại và bản sao lưu trước khi ghi đè</p>
+        </div>
+        <button onclick="closeDriveRestoreModal()" class="w-8 h-8 rounded-lg hover:bg-amber-100 font-bold">×</button>
+      </div>
+      <div id="driveRestoreModalBody" class="p-5 space-y-3 text-xs"></div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button onclick="closeDriveRestoreModal()" class="min-h-[40px] px-4 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-xs">Hủy bỏ</button>
+        <button onclick="confirmDriveRestore()" class="min-h-[40px] px-5 py-2 rounded-xl bg-[#087b4b] hover:bg-[#075638] text-white font-extrabold text-xs shadow">✓ Xác nhận Khôi phục</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MÃ NGUỒN GOOGLE APPS SCRIPT (CODE.GS) -->
+  <div id="appsScriptModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-[80] p-3 flex items-center justify-center">
+    <div class="bg-white rounded-2xl border border-emerald-200 shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="vp-header text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-sm"><i class="fa-solid fa-code mr-1.5"></i>Mã nguồn Google Apps Script (Code.gs)</h3>
+          <p class="text-[11px] text-emerald-100">Dán vào script.google.com → Triển khai dưới dạng Ứng dụng web (Anyone)</p>
+        </div>
+        <button onclick="closeAppsScriptModal()" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 font-bold">×</button>
+      </div>
+      <div class="flex-1 overflow-auto p-4 bg-slate-900">
+        <pre id="appsScriptCodeBlock" class="text-[11px] leading-relaxed font-mono text-emerald-200 whitespace-pre-wrap"></pre>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span class="text-[11px] text-slate-500">Hỗ trợ: initFolders, uploadFile, listFiles, readFile, deleteFile</span>
+        <div class="flex gap-2">
+          <button onclick="copyAppsScriptCode()" class="px-4 py-2 rounded-xl bg-[#087b4b] hover:bg-[#075638] text-white text-xs font-extrabold">📋 Copy toàn bộ Code.gs</button>
+          <button onclick="closeAppsScriptModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================================
+// 0. SAFE STORAGE WRAPPER (CHỐNG LỖI QuotaExceededError)
+// ============================================================================
+const __memStore = {};
+const safeStorage = {
+  getItem(k) {
+    try {
+      const v = window.localStorage.getItem(k);
+      if (v !== null) return v;
+    } catch (e) {}
+    return Object.prototype.hasOwnProperty.call(__memStore, k) ? __memStore[k] : null;
+  },
+  setItem(k, v) {
+    __memStore[k] = String(v);
+    try { window.localStorage.setItem(k, String(v)); } catch (e) {}
+  }
+};
+
+// ============================================================================
+// 1. HẰNG SỐ & CẤU TRÚC 19 ĐƠN VỊ + 48 CỘT (6 NHÓM)
+// ============================================================================
+const STORAGE_KEY_HR = 'VINAPACO_HRMS_UNIFIED_V1';
+const STORAGE_KEY_DEVICE = 'VINAPACO_DEVICE_ID';
+const STORAGE_KEY_GDRIVE_CFG = 'VINAPACO_GDRIVE_CONFIG_V1';
+const STORAGE_KEY_GDRIVE_DRYRUN = 'VINAPACO_GDRIVE_DRYRUN_FILES_V1';
+const PAYROLL_BRIDGE_KEY = 'VINAPACO_HR_TO_PAYROLL_BRIDGE';
+
+function getDeviceId() {
+  let id = safeStorage.getItem(STORAGE_KEY_DEVICE);
+  if (!id) {
+    id = 'DEV_' + Math.random().toString(36).slice(2, 10).toUpperCase();
+    safeStorage.setItem(STORAGE_KEY_DEVICE, id);
+  }
+  return id;
+}
+
+const UNITS = [
+  { id: 'VP_TCT', name: 'Văn phòng TCT', quota: 22 },
+  { id: 'NMG', name: 'Nhà máy Giấy (NMG)', quota: 45 },
+  { id: 'TO_HCTC', name: 'Tổ Hành chính - Trưởng ca', quota: 10 },
+  { id: 'NMD', name: 'Nhà máy Điện', quota: 28 },
+  { id: 'NMHC', name: 'Nhà máy Hóa chất', quota: 50 },
+  { id: 'XNDV', name: 'Xí nghiệp Dịch vụ', quota: 20 },
+  { id: 'XNBD', name: 'Xí nghiệp Bảo dưỡng', quota: 30 },
+  { id: 'TONGKHO', name: 'Tổng kho', quota: 12 },
+  { id: 'VPCD', name: 'Văn phòng Công đoàn', quota: 5 },
+  { id: 'PKT', name: 'Phòng Kỹ thuật', quota: 14 },
+  { id: 'PNS', name: 'Phòng Nhân sự', quota: 10 },
+  { id: 'KHDT', name: 'Phòng Kế hoạch và Đầu tư', quota: 12 },
+  { id: 'PKD', name: 'Phòng Kinh doanh', quota: 16 },
+  { id: 'PVT', name: 'Phòng Vật tư', quota: 10 },
+  { id: 'PLN', name: 'Phòng Lâm nghiệp', quota: 12 },
+  { id: 'PTCKT', name: 'Phòng Tài chính kế toán', quota: 14 },
+  { id: 'BKTKTNB', name: 'Ban Kiểm tra KTNB', quota: 6 },
+  { id: 'TLTKHDTV', name: 'Trợ lý, Thư ký HĐTV', quota: 5 },
+  { id: 'BQLDA', name: 'Ban Quản lý Dự án', quota: 8 }
+];
+
+const COLUMN_GROUPS = [
+  {
+    id: 'g1', label: '1. Định danh & Tổ chức', color: 'bg-emerald-50 text-emerald-900',
+    cols: [
+      { key: 'stt', label: 'STT', type: 'number' },
+      { key: 'maNV', label: 'Mã NV', type: 'text' },
+      { key: 'hoTen', label: 'Họ và tên', type: 'text' },
+      { key: 'unitId', label: 'Đơn vị', type: 'unit' },
+      { key: 'boPhan', label: 'Bộ phận / Phân xưởng', type: 'text' },
+      { key: 'toCa', label: 'Tổ / Ca', type: 'text' },
+      { key: 'chucDanh', label: 'Chức danh', type: 'text' },
+      { key: 'trangThai', label: 'Trạng thái', type: 'select', options: ['Đang làm việc', 'Tạm hoãn HĐLĐ', 'Đã nghỉ hưu', 'Đã chấm dứt HĐLĐ'] }
+    ]
+  },
+  {
+    id: 'g2', label: '2. Cá nhân & Pháp lý', color: 'bg-sky-50 text-sky-900',
+    cols: [
+      { key: 'gioiTinh', label: 'Giới tính', type: 'select', options: ['Nam', 'Nữ'] },
+      { key: 'ngaySinh', label: 'Ngày sinh', type: 'date' },
+      { key: 'noiSinh', label: 'Nơi sinh', type: 'text' },
+      { key: 'queQuan', label: 'Quê quán', type: 'text' },
+      { key: 'danToc', label: 'Dân tộc', type: 'text' },
+      { key: 'tonGiao', label: 'Tôn giáo', type: 'text' },
+      { key: 'cccd', label: 'Số CCCD', type: 'text' },
+      { key: 'ngayCapCCCD', label: 'Ngày cấp CCCD', type: 'date' },
+      { key: 'noiCapCCCD', label: 'Nơi cấp CCCD', type: 'text' },
+      { key: 'soDienThoai', label: 'Số điện thoại', type: 'text' },
+      { key: 'email', label: 'Email', type: 'text' },
+      { key: 'diaChi', label: 'Địa chỉ thường trú', type: 'text' }
+    ]
+  },
+  {
+    id: 'g3', label: '3. Trình độ & Chính trị', color: 'bg-indigo-50 text-indigo-900',
+    cols: [
+      { key: 'trinhDoVanHoa', label: 'Trình độ văn hóa', type: 'text' },
+      { key: 'trinhDoChuyenMon', label: 'Trình độ CM', type: 'select', options: ['Thạc sĩ', 'Đại học', 'Cao đẳng', 'Trung cấp', 'Sơ cấp / CNKT', 'Lao động phổ thông'] },
+      { key: 'chuyenNganh', label: 'Chuyên ngành', type: 'text' },
+      { key: 'truongDaoTao', label: 'Trường đào tạo', type: 'text' },
+      { key: 'ngoaiNgu', label: 'Ngoại ngữ', type: 'text' },
+      { key: 'tinHoc', label: 'Tin học', type: 'text' },
+      { key: 'ngayVaoDang', label: 'Ngày vào Đảng', type: 'date' },
+      { key: 'lyLuanChinhTri', label: 'Lý luận chính trị', type: 'text' }
+    ]
+  },
+  {
+    id: 'g4', label: '4. Hợp đồng & Công tác', color: 'bg-amber-50 text-amber-900',
+    cols: [
+      { key: 'loaiHDLD', label: 'Loại HĐLĐ', type: 'select', options: ['Không xác định thời hạn', 'Xác định thời hạn (12-36 tháng)', 'Thử việc / Ngắn hạn'] },
+      { key: 'soHDLD', label: 'Số HĐLĐ', type: 'text' },
+      { key: 'ngayVaoCongTy', label: 'Ngày vào công ty', type: 'date' },
+      { key: 'ngayKyHDLD', label: 'Ngày ký HĐLĐ', type: 'date' },
+      { key: 'ngayHetHanHDLD', label: 'Ngày hết hạn HĐLĐ', type: 'date' },
+      { key: 'ngayChamDutHDLD', label: 'Ngày chấm dứt HĐLĐ', type: 'date' },
+      { key: 'noiLamViec', label: 'Nơi làm việc', type: 'text' },
+      { key: 'vungLuong', label: 'Vùng lương', type: 'select', options: ['VUNG_III', 'VUNG_I'] }
+    ]
+  },
+  {
+    id: 'g5', label: '5. Lương - BHXH - Thuế', color: 'bg-purple-50 text-purple-900',
+    cols: [
+      { key: 'ngachLuong', label: 'Ngạch lương', type: 'text' },
+      { key: 'bacLuong', label: 'Bậc lương', type: 'text' },
+      { key: 'heSoLCB', label: 'HS LCB', type: 'number' },
+      { key: 'phuCapLCB', label: 'PC LCB', type: 'number' },
+      { key: 'heSoLCV', label: 'HS LCV', type: 'number' },
+      { key: 'phuCapLCV', label: 'PC LCV', type: 'number' },
+      { key: 'soSoBHXH', label: 'Số sổ BHXH', type: 'text' },
+      { key: 'maSoThue', label: 'Mã số thuế', type: 'text' }
+    ]
+  },
+  {
+    id: 'g6', label: '6. Thanh toán & Phép - Định biên', color: 'bg-teal-50 text-teal-900',
+    cols: [
+      { key: 'soTaiKhoan', label: 'Số TK ngân hàng', type: 'text' },
+      { key: 'nganHang', label: 'Ngân hàng', type: 'text' },
+      { key: 'phepNam', label: 'Phép năm (ngày)', type: 'number' },
+      { key: 'ghiChu', label: 'Ghi chú / Định biên', type: 'text' }
+    ]
+  }
+];
+const ALL_48_COLS = COLUMN_GROUPS.flatMap(g => g.cols);
+
+const SEED_STAFF = [
+  { id: 'HCTC_01', maNV: 'VP0101', hoTen: 'Ngô Tiến Luân', unitId: 'TO_HCTC', boPhan: 'Tổ Hành chính', toCa: 'Hành chính', chucDanh: 'Nhân viên Hành chính', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1986-05-12', cccd: '025086001101', soDienThoai: '0912345601', trinhDoChuyenMon: 'Đại học', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.67, phuCapLCB: 0, heSoLCV: 1.74, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 14, phepDaNghi: 1, congThoiGian: 24, congPhep: 1, congLeVR: 0, congK3: 0, tamUng: 3000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'HCTC_02', maNV: 'VP0102', hoTen: 'Bùi Thị Thu', unitId: 'TO_HCTC', boPhan: 'Tổ Hành chính', toCa: 'Hành chính', chucDanh: 'Nhân viên Hành chính', trangThai: 'Đang làm việc', gioiTinh: 'Nữ', ngaySinh: '1973-04-20', cccd: '025173001102', soDienThoai: '0912345602', trinhDoChuyenMon: 'Cao đẳng', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.67, phuCapLCB: 0, heSoLCV: 1.74, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 15, phepDaNghi: 3, congThoiGian: 19, congPhep: 3, congLeVR: 0, congK3: 0, tamUng: 3000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'HCTC_03', maNV: 'VP0103', hoTen: 'Nguyễn Quang Huy', unitId: 'TO_HCTC', boPhan: 'Tổ Hành chính', toCa: 'Hành chính', chucDanh: 'Nhân viên Hành chính', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1990-08-15', cccd: '025090001103', soDienThoai: '0912345603', trinhDoChuyenMon: 'Đại học', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.67, phuCapLCB: 0, heSoLCV: 1.74, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 13, phepDaNghi: 1, congThoiGian: 25, congPhep: 1, congLeVR: 0, congK3: 0, tamUng: 3000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'HCTC_04', maNV: 'VP0104', hoTen: 'Chu Đình Chính', unitId: 'TO_HCTC', boPhan: 'Tổ Trưởng ca', toCa: 'Ca A', chucDanh: 'Trưởng ca Sản xuất', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1966-09-10', cccd: '025066001104', soDienThoai: '0912345604', trinhDoChuyenMon: 'Đại học', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.83, phuCapLCB: 0, heSoLCV: 2.40, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 16, phepDaNghi: 0, congThoiGian: 25, congPhep: 0, congLeVR: 1, congK3: 8, tamUng: 3000000, donGiaAnCa: 30000, heSoHTCV: 1.0 },
+  { id: 'HCTC_05', maNV: 'VP0105', hoTen: 'Bùi Xuân Thu', unitId: 'TO_HCTC', boPhan: 'Tổ Trưởng ca', toCa: 'Ca B', chucDanh: 'Trưởng ca Sản xuất', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1979-03-14', cccd: '025079001105', soDienThoai: '0912345605', trinhDoChuyenMon: 'Cao đẳng', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.83, phuCapLCB: 0, heSoLCV: 2.40, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 15, phepDaNghi: 1, congThoiGian: 25, congPhep: 1, congLeVR: 0, congK3: 7, tamUng: 3000000, donGiaAnCa: 30000, heSoHTCV: 1.0 },
+  { id: 'HCTC_06', maNV: 'VP0106', hoTen: 'Khổng Văn Đại', unitId: 'TO_HCTC', boPhan: 'Tổ Trưởng ca', toCa: 'Ca C', chucDanh: 'Trưởng ca Sản xuất', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1982-11-02', cccd: '025082001106', soDienThoai: '0912345606', trinhDoChuyenMon: 'Trung cấp', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.83, phuCapLCB: 0, heSoLCV: 2.40, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 14, phepDaNghi: 2, congThoiGian: 24, congPhep: 2, congLeVR: 0, congK3: 7, tamUng: 3000000, donGiaAnCa: 30000, heSoHTCV: 1.0 },
+  { id: 'HCTC_07', maNV: 'VP0107', hoTen: 'Hoàng Quốc Việt', unitId: 'TO_HCTC', boPhan: 'Tổ Trưởng ca', toCa: 'Ca D', chucDanh: 'Trưởng ca Sản xuất', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1985-06-18', cccd: '025085001107', soDienThoai: '0912345607', trinhDoChuyenMon: 'Đại học', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.83, phuCapLCB: 0, heSoLCV: 2.40, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 14, phepDaNghi: 0, congThoiGian: 25, congPhep: 0, congLeVR: 1, congK3: 9, tamUng: 3000000, donGiaAnCa: 30000, heSoHTCV: 1.0 },
+  { id: 'HCTC_08', maNV: 'VP0108', hoTen: 'Nguyễn Huy Liệu', unitId: 'TO_HCTC', boPhan: 'Tổ Trưởng ca', toCa: 'Ca A', chucDanh: 'Trưởng ca Sản xuất', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1965-11-28', cccd: '025065001108', soDienThoai: '0912345608', trinhDoChuyenMon: 'Cao đẳng', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.83, phuCapLCB: 0, heSoLCV: 2.40, phuCapLCV: 0, soTaiKhoan: '', nganHang: 'VietinBank', phepNam: 16, phepDaNghi: 0, congThoiGian: 26, congPhep: 0, congLeVR: 0, congK3: 8, tamUng: 3000000, donGiaAnCa: 30000, heSoHTCV: 1.0 },
+  { id: 'VP_01', maNV: 'VP0201', hoTen: 'Nguyễn Minh Ngọc', unitId: 'VP_TCT', boPhan: 'Lãnh đạo Văn phòng', toCa: 'Hành chính', chucDanh: 'Chánh Văn phòng', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1976-02-14', cccd: '025076002201', soDienThoai: '0912345609', trinhDoChuyenMon: 'Thạc sĩ', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.94, phuCapLCB: 0.25, heSoLCV: 5.20, phuCapLCV: 0.60, soTaiKhoan: '105005712499', nganHang: 'VietinBank', phepNam: 15, phepDaNghi: 0, congThoiGian: 20, congPhep: 0, congLeVR: 1, congK3: 0, tamUng: 5000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'VP_02', maNV: 'VP0202', hoTen: 'Nguyễn Văn Nam', unitId: 'VP_TCT', boPhan: 'Tổng hợp', toCa: 'Hành chính', chucDanh: 'Chuyên viên', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1988-09-09', cccd: '025088002202', soDienThoai: '0912345610', trinhDoChuyenMon: 'Đại học', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.48, phuCapLCB: 0, heSoLCV: 2.24, phuCapLCV: 0, soTaiKhoan: '105004242307', nganHang: 'VietinBank', phepNam: 13, phepDaNghi: 6, congThoiGian: 14, congPhep: 6, congLeVR: 1, congK3: 0, tamUng: 4000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'VP_03', maNV: 'VP0203', hoTen: 'Nguyễn Thị Tuyết Nhung', unitId: 'VP_TCT', boPhan: 'Tổng hợp', toCa: 'Hành chính', chucDanh: 'Chuyên viên Tổng hợp', trangThai: 'Đang làm việc', gioiTinh: 'Nữ', ngaySinh: '1984-07-22', cccd: '025184002203', soDienThoai: '0912345611', trinhDoChuyenMon: 'Đại học', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.79, phuCapLCB: 0, heSoLCV: 1.74, phuCapLCV: 0, soTaiKhoan: '102005035542', nganHang: 'VietinBank', phepNam: 14, phepDaNghi: 0, congThoiGian: 20, congPhep: 0, congLeVR: 1, congK3: 0, tamUng: 3000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'VP_04', maNV: 'VP0204', hoTen: 'Vũ Thị Thu', unitId: 'VP_TCT', boPhan: 'Văn thư - Lưu trữ', toCa: 'Hành chính', chucDanh: 'Văn thư - Lưu trữ', trangThai: 'Đang làm việc', gioiTinh: 'Nữ', ngaySinh: '1971-03-05', cccd: '025171002204', soDienThoai: '0912345612', trinhDoChuyenMon: 'Đại học', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.94, phuCapLCB: 0, heSoLCV: 1.86, phuCapLCV: 0, soTaiKhoan: '106004294441', nganHang: 'VietinBank', phepNam: 15, phepDaNghi: 0, congThoiGian: 21, congPhep: 0, congLeVR: 1, congK3: 0, tamUng: 3000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'VP_05', maNV: 'VP0205', hoTen: 'Đào Thị Liên', unitId: 'VP_TCT', boPhan: 'Văn thư - Hành chính', toCa: 'Hành chính', chucDanh: 'Văn thư - Hành chính', trangThai: 'Đang làm việc', gioiTinh: 'Nữ', ngaySinh: '1981-10-12', cccd: '025181002205', soDienThoai: '0912345613', trinhDoChuyenMon: 'Cao đẳng', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.79, phuCapLCB: 0, heSoLCV: 1.74, phuCapLCV: 0, soTaiKhoan: '106004359838', nganHang: 'VietinBank', phepNam: 14, phepDaNghi: 0, congThoiGian: 20, congPhep: 0, congLeVR: 1, congK3: 0, tamUng: 4000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'VP_06', maNV: 'VP0206', hoTen: 'Võ Thị Thanh Tuyền', unitId: 'VP_TCT', boPhan: 'Phục vụ', toCa: 'Hành chính', chucDanh: 'Phục vụ - Hành chính', trangThai: 'Đang làm việc', gioiTinh: 'Nữ', ngaySinh: '1989-12-01', cccd: '025189002206', soDienThoai: '0912345614', trinhDoChuyenMon: 'Trung cấp', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.71, phuCapLCB: 0, heSoLCV: 1.74, phuCapLCV: 0, soTaiKhoan: '106868653975', nganHang: 'VietinBank', phepNam: 13, phepDaNghi: 0, congThoiGian: 20, congPhep: 0, congLeVR: 1, congK3: 0, tamUng: 3000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'VP_07', maNV: 'VP0207', hoTen: 'Trần Thị Thanh', unitId: 'VP_TCT', boPhan: 'Phục vụ', toCa: 'Hành chính', chucDanh: 'Phục vụ - Hành chính', trangThai: 'Đang làm việc', gioiTinh: 'Nữ', ngaySinh: '1970-08-30', cccd: '025170002207', soDienThoai: '0912345615', trinhDoChuyenMon: 'Sơ cấp / CNKT', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.67, phuCapLCB: 0, heSoLCV: 1.48, phuCapLCV: 0, soTaiKhoan: '105004294439', nganHang: 'VietinBank', phepNam: 15, phepDaNghi: 0, congThoiGian: 20, congPhep: 0, congLeVR: 1, congK3: 0, tamUng: 4000000, donGiaAnCa: 5000, heSoHTCV: 1.0 },
+  { id: 'VP_08', maNV: 'VP0208', hoTen: 'Trần Đức Chiến', unitId: 'VP_TCT', boPhan: 'Đội xe', toCa: 'Hành chính', chucDanh: 'Lái xe', trangThai: 'Đang làm việc', gioiTinh: 'Nam', ngaySinh: '1980-04-17', cccd: '025080002208', soDienThoai: '0912345616', trinhDoChuyenMon: 'Trung cấp', loaiHDLD: 'Không xác định thời hạn', vungLuong: 'VUNG_III', heSoLCB: 1.83, phuCapLCB: 0, heSoLCV: 1.66, phuCapLCV: 0, soTaiKhoan: '102004797815', nganHang: 'VietinBank', phepNam: 14, phepDaNghi: 0, congThoiGian: 20, congPhep: 0, congLeVR: 1, congK3: 0, tamUng: 3000000, donGiaAnCa: 5000, heSoHTCV: 1.0 }
+];
+
+const SEED_DECISIONS = [
+  { id: 'QD_01', soQD: '125/QĐ-GVN', ngayKy: '2026-10-15', loai: 'Nâng lương', hoTen: 'Nguyễn Minh Ngọc', unitId: 'VP_TCT', noiDung: 'Nâng bậc lương chức danh Chánh Văn phòng kỳ Q4/2026', nguoiKy: 'Tổng Giám đốc' },
+  { id: 'QD_02', soQD: '142/QĐ-GVN', ngayKy: '2026-11-01', loai: 'Điều động', hoTen: 'Chu Đình Chính', unitId: 'TO_HCTC', noiDung: 'Điều động giữ nhiệm vụ Trưởng ca A sản xuất', nguoiKy: 'Phó Tổng Giám đốc' },
+  { id: 'QD_03', soQD: '158/QĐ-GVN', ngayKy: '2026-12-01', loai: 'Nghỉ hưu', hoTen: 'Nguyễn Huy Liệu', unitId: 'TO_HCTC', noiDung: 'Thông báo lộ trình giải quyết chế độ hưu trí theo quy định', nguoiKy: 'Tổng Giám đốc' }
+];
+
+// ============================================================================
+// 2. APPLICATION STATE
+// ============================================================================
+let state = {
+  module: 'staff360',
+  unitFilter: 'ALL',
+  search: '',
+  viewMode: window.innerWidth < 768 ? 'card' : 'table',
+  visibleGroups: { g1: true, g2: false, g3: false, g4: true, g5: true, g6: true },
+  staff: [],
+  decisions: [],
+  updatedAt: new Date().toISOString(),
+  pendingImport: [],
+  importTargetUnit: 'VP_TCT',
+  importMode: 'merge',
+  importMeta: null,
+  drawerId: null,
+  drawerTab: 'g1',
+  payrollParams: {
+    luongCB: 2530000,
+    luongTTVVung1: 5310000,
+    luongTTVVung3: 4140000,
+    luongCV: 2087970,
+    congChuan: 26,
+    k3Rate: 0.30,
+    bhRate: 0.105
+  }
+};
+let charts = {};
+
+function loadState() {
+  try {
+    const raw = safeStorage.getItem(STORAGE_KEY_HR);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.staff = Array.isArray(parsed.staff) && parsed.staff.length ? parsed.staff : structuredClone(SEED_STAFF);
+      state.decisions = Array.isArray(parsed.decisions) ? parsed.decisions : structuredClone(SEED_DECISIONS);
+      if (parsed.payrollParams) state.payrollParams = Object.assign(state.payrollParams, parsed.payrollParams);
+      if (parsed.visibleGroups) state.visibleGroups = Object.assign(state.visibleGroups, parsed.visibleGroups);
+      if (parsed.updatedAt) state.updatedAt = parsed.updatedAt;
+      return;
+    }
+  } catch (e) {}
+  state.staff = structuredClone(SEED_STAFF);
+  state.decisions = structuredClone(SEED_DECISIONS);
+  state.updatedAt = new Date().toISOString();
+}
+
+function saveState(skipAutoSync = false) {
+  state.updatedAt = new Date().toISOString();
+  safeStorage.setItem(STORAGE_KEY_HR, JSON.stringify({
+    staff: state.staff,
+    decisions: state.decisions,
+    payrollParams: state.payrollParams,
+    visibleGroups: state.visibleGroups,
+    updatedAt: state.updatedAt,
+    deviceId: getDeviceId()
+  }));
+  if (!skipAutoSync) scheduleDriveAutoSync();
+}
+
+function showToast(msg, type = 'ok') {
+  const el = document.getElementById('vpToast');
+  const icon = document.getElementById('vpToastIcon');
+  const txt = document.getElementById('vpToastText');
+  if (!el || !txt) return;
+  txt.textContent = msg;
+  icon.textContent = type === 'warn' ? '!' : (type === 'error' ? '×' : '✓');
+  icon.className = 'w-6 h-6 rounded-full flex items-center justify-center font-bold shrink-0 ' +
+    (type === 'warn' ? 'bg-amber-100 text-amber-800' : (type === 'error' ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'));
+  el.classList.remove('hidden');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(hideToast, 4000);
+}
+function hideToast() { document.getElementById('vpToast')?.classList.add('hidden'); }
+function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function fmtMoney(n) { return Math.round(Number(n) || 0).toLocaleString('vi-VN'); }
+function unitName(id) { return (UNITS.find(u => u.id === id) || {}).name || id || ''; }
+
+// ============================================================================
+// 3. ĐIỀU HƯỚNG & MOBILE MENU
+// ============================================================================
+function switchModule(mod) {
+  state.module = mod;
+  document.querySelectorAll('#mainNavTabs .vp-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.mod === mod));
+  document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+    const active = b.dataset.mnav === mod;
+    b.classList.toggle('text-[#087b4b]', active);
+    b.classList.toggle('text-slate-500', !active);
+  });
+  renderModule();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openMobileMenu() { document.getElementById('mobileMenuDrawer')?.classList.remove('hidden'); }
+function closeMobileMenu() { document.getElementById('mobileMenuDrawer')?.classList.add('hidden'); }
+
+function openPayrollModal() {
+  const modal = document.getElementById('payrollModal');
+  const iframe = document.getElementById('payrollIframe');
+  if (iframe) iframe.src = 'Payroll_2.html';
+  modal.classList.remove('hidden');
+}
+function closePayrollModal() { document.getElementById('payrollModal')?.classList.add('hidden'); }
+
+function syncToPayrollBridge() {
+  const activeUnit = state.unitFilter !== 'ALL' ? state.unitFilter : 'VP_TCT';
+  const rows = state.staff.filter(e => state.unitFilter === 'ALL' || e.unitId === activeUnit);
+  const payload = {
+    unitId: activeUnit,
+    sourceUnitCode: unitName(activeUnit),
+    period: '12/2026',
+    syncedAt: new Date().toISOString(),
+    params: {
+      luongCB: state.payrollParams.luongCB,
+      luongTTVVung1: state.payrollParams.luongTTVVung1,
+      luongTTV: state.payrollParams.luongTTVVung3,
+      luongCV: state.payrollParams.luongCV,
+      congChuan: state.payrollParams.congChuan,
+      k3Rate: state.payrollParams.k3Rate
+    },
+    attendanceRows: rows.map((e, i) => ({
+      id: e.id, stt: i + 1, hoTen: e.hoTen, chucDanh: e.chucDanh,
+      soTaiKhoan: e.soTaiKhoan || '', nganHang: e.nganHang || 'VietinBank',
+      tamUng: Number(e.tamUng) || 0,
+      congThoiGian: Number(e.congThoiGian) || 20,
+      congPhep: Number(e.congPhep) || 0,
+      congLeVR: Number(e.congLeVR) || 0,
+      congK3: Number(e.congK3) || 0,
+      donGiaAnCa: Number(e.donGiaAnCa) || 5000,
+      heSoLCB: Number(e.heSoLCB) || 0, phuCapLCB: Number(e.phuCapLCB) || 0,
+      heSoHTCV: Number(e.heSoHTCV) || 1.0,
+      heSoLCV: Number(e.heSoLCV) || 0, phuCapLCV: Number(e.phuCapLCV) || 0
+    }))
+  };
+  safeStorage.setItem(PAYROLL_BRIDGE_KEY, JSON.stringify(payload));
+  showToast(`Đã đồng bộ ${rows.length} CBNV sang cầu nối Payroll_2.html.`);
+  setTimeout(openPayrollModal, 350);
+}
+
+// ============================================================================
+// 4. RENDER CÁC PHÂN HỆ
+// ============================================================================
+function renderModule() {
+  const vp = document.getElementById('moduleViewport');
+  if (!vp) return;
+  Object.values(charts).forEach(ch => ch && ch.destroy());
+  charts = {};
+  switch (state.module) {
+    case 'staff360': renderStaff360(vp); break;
+    case 'attendanceLeave': renderAttendanceLeave(vp); break;
+    case 'unitPayroll': renderUnitPayroll(vp); break;
+    case 'hrAnalytics': renderHrAnalytics(vp); break;
+    case 'importWizard': renderImportWizard(vp); break;
+    case 'decisions': renderDecisions(vp); break;
+    case 'benchmarks': renderBenchmarks(vp); break;
+    case 'alerts': renderAlerts(vp); break;
+    case 'gdrive': renderGDriveHub(vp); break;
+    default: renderStaff360(vp);
+  }
+}
+
+// ---------------- PHÂN HỆ 01: HỒ SƠ NHÂN SỰ 360° (48 CỘT + CARD VIEW) ----------------
+function getFilteredStaff() {
+  const kw = state.search.trim().toLowerCase();
+  return state.staff.filter(e => {
+    if (state.unitFilter !== 'ALL' && e.unitId !== state.unitFilter) return false;
+    if (!kw) return true;
+    return [e.maNV, e.hoTen, e.chucDanh, e.cccd, e.soTaiKhoan, unitName(e.unitId)].some(v => String(v || '').toLowerCase().includes(kw));
+  });
+}
+
+function toggleColGroup(gid) {
+  state.visibleGroups[gid] = !state.visibleGroups[gid];
+  saveState(true);
+  renderStaff360(document.getElementById('moduleViewport'));
+}
+
+function renderStaff360(vp) {
+  const rows = getFilteredStaff();
+  const activeCols = COLUMN_GROUPS.filter(g => state.visibleGroups[g.id]).flatMap(g => g.cols.map(c => ({ ...c, groupColor: g.color })));
+  const warnSTK = state.staff.filter(e => !String(e.soTaiKhoan || '').trim()).length;
+  const warnHS = state.staff.filter(e => !(Number(e.heSoLCB) > 0 && Number(e.heSoLCV) > 0)).length;
+
+  const dataViewHtml = state.viewMode === 'card' ? `
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      ${rows.length ? rows.map(e => {
+        const missSTK = !String(e.soTaiKhoan || '').trim();
+        const missHS = !(Number(e.heSoLCB) > 0 && Number(e.heSoLCV) > 0);
+        const cardBorder = missHS ? 'border-rose-300 bg-rose-50/40' : (missSTK ? 'border-amber-300 bg-amber-50/40' : 'border-emerald-200 bg-white');
+        return `
+          <div class="rounded-2xl border ${cardBorder} p-3.5 shadow-sm flex flex-col gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-mono font-bold text-[#087b4b]">${esc(e.maNV)}</div>
+                <div class="font-extrabold text-sm text-slate-900">${esc(e.hoTen)}</div>
+                <div class="text-xs text-slate-600">${esc(e.chucDanh || '')}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-[#075638] text-[10px] font-bold shrink-0">${esc(unitName(e.unitId))}</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-white/80 rounded-xl p-2 border border-slate-100">
+              <div>HS LCB: <b class="tabular-nums">${Number(e.heSoLCB) || 0}</b></div>
+              <div>HS LCV: <b class="tabular-nums">${Number(e.heSoLCV) || 0}</b></div>
+              <div class="col-span-2 truncate">STK: <b class="${missSTK ? 'text-amber-700' : 'text-slate-800'}">${missSTK ? '⚠ Thiếu STK' : esc(e.soTaiKhoan)}</b></div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              ${e.soDienThoai ? `<a href="tel:${esc(e.soDienThoai)}" class="min-h-[38px] px-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold flex items-center justify-center"><i class="fa-solid fa-phone"></i></a>` : ''}
+              <button onclick="openStaffDrawer('${esc(e.id)}')" class="flex-1 min-h-[38px] px-3 rounded-xl bg-[#087b4b] hover:bg-[#075638] text-white text-xs font-bold">Xem &amp; Sửa 48 cột</button>
+            </div>
+          </div>
+        `;
+      }).join('') : `<div class="col-span-full py-10 text-center text-slate-400 text-sm">Không tìm thấy hồ sơ phù hợp.</div>`}
+    </div>
+  ` : `
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto max-h-[62vh]">
+        <table class="w-full hr-table border-collapse">
+          <thead>
+            <tr>
+              ${COLUMN_GROUPS.filter(g => state.visibleGroups[g.id]).map(g => `<th colspan="${g.cols.length}" class="!text-[11px] ${g.color}">${esc(g.label)}</th>`).join('')}
+              <th rowspan="2" class="w-20">Thao tác</th>
+            </tr>
+            <tr>${activeCols.map(c => `<th>${esc(c.label)}</th>`).join('')}</tr>
+          </thead>
+          <tbody>
+            ${rows.length ? rows.map((e, idx) => {
+              const missSTK = !String(e.soTaiKhoan || '').trim();
+              const missHS = !(Number(e.heSoLCB) > 0 && Number(e.heSoLCV) > 0);
+              const rowCls = missHS ? 'row-danger' : (missSTK ? 'row-warn' : 'bg-white hover:bg-emerald-50/40');
+              return `
+                <tr class="${rowCls}">
+                  ${activeCols.map(c => {
+                    let val = e[c.key];
+                    if (c.key === 'stt') val = idx + 1;
+                    if (c.key === 'unitId') val = unitName(val);
+                    if (c.key === 'soTaiKhoan' && missSTK) return `<td class="text-center font-bold text-amber-700">Thiếu STK</td>`;
+                    return `<td class="${c.type === 'number' ? 'text-right tabular-nums' : (c.key === 'hoTen' ? 'font-bold text-slate-900' : '')}">${esc(val ?? '')}</td>`;
+                  }).join('')}
+                  <td class="text-center">
+                    <button onclick="openStaffDrawer('${esc(e.id)}')" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 text-[#075638] font-bold border border-emerald-200">Chi tiết</button>
+                  </td>
+                </tr>
+              `;
+            }).join('') : `<tr><td colspan="${activeCols.length + 1}" class="py-10 text-center text-slate-400">Không tìm thấy hồ sơ phù hợp.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  vp.innerHTML = `
+    <div class="space-y-3">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-3.5 sm:p-4 shadow-sm flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+          <h2 class="text-sm md:text-base font-extrabold text-[#075638] uppercase">01. Hồ sơ Nhân sự 360° (48 cột / 6 nhóm)</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Hiển thị <b>${rows.length}</b> / ${state.staff.length} • <span class="text-amber-700 font-semibold">${warnSTK} thiếu STK</span> • <span class="text-rose-700 font-semibold">${warnHS} thiếu HS</span></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button onclick="openStaffDrawer(null)" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#087b4b] hover:bg-[#075638] text-white text-xs font-extrabold">+ Thêm</button>
+          <button onclick="openUnitImportModal()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">📥 Nạp file</button>
+          <button onclick="downloadTemplate48Cols()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-[#075638] border border-emerald-300 text-xs font-bold">Mẫu 48 cột</button>
+          <button onclick="exportStaff48Cols()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#e8f6ed] hover:bg-emerald-100 text-[#075638] border border-emerald-300 text-xs font-bold">Xuất Excel</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select onchange="state.unitFilter=this.value;renderStaff360(document.getElementById('moduleViewport'))" class="min-h-[40px] border border-slate-300 rounded-xl px-3 bg-white font-semibold text-slate-800 flex-1 sm:flex-none">
+            <option value="ALL">Tất cả 19 đơn vị</option>
+            ${UNITS.map(u => `<option value="${u.id}" ${state.unitFilter === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}
+          </select>
+          <input type="text" value="${esc(state.search)}" oninput="state.search=this.value;renderStaff360(document.getElementById('moduleViewport'))" placeholder="🔍 Tìm mã NV, tên, chức danh, STK..." class="min-h-[40px] border border-slate-300 rounded-xl px-3 flex-1 min-w-[180px] focus:outline-none focus:border-[#087b4b]" />
+          <div class="flex rounded-xl border border-slate-300 overflow-hidden shrink-0">
+            <button onclick="state.viewMode='table';renderStaff360(document.getElementById('moduleViewport'))" class="min-h-[38px] px-3 text-xs font-bold ${state.viewMode === 'table' ? 'bg-[#087b4b] text-white' : 'bg-white text-slate-600'}"><i class="fa-solid fa-table mr-1"></i>Bảng</button>
+            <button onclick="state.viewMode='card';renderStaff360(document.getElementById('moduleViewport'))" class="min-h-[38px] px-3 text-xs font-bold ${state.viewMode === 'card' ? 'bg-[#087b4b] text-white' : 'bg-white text-slate-600'}"><i class="fa-solid fa-grip mr-1"></i>Thẻ</button>
+          </div>
+        </div>
+        ${state.viewMode === 'table' ? `
+          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span class="font-bold text-slate-600 mr-1">Nhóm cột:</span>
+            ${COLUMN_GROUPS.map(g => `
+              <button onclick="toggleColGroup('${g.id}')" class="px-2.5 py-1 rounded-full border font-semibold transition ${state.visibleGroups[g.id] ? 'bg-[#087b4b] text-white border-[#087b4b]' : 'bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100'}">
+                ${state.visibleGroups[g.id] ? '✓ ' : '+ '}${esc(g.label)}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+
+      ${dataViewHtml}
+    </div>
+  `;
+}
+
+// ---------------- DRAWER CHI TIẾT HỒ SƠ 360° ----------------
+function openStaffDrawer(staffId) {
+  state.drawerId = staffId || null;
+  state.drawerTab = 'g1';
+  const emp = staffId ? state.staff.find(e => e.id === staffId) : {
+    id: 'NV_' + Date.now(), maNV: 'VP' + String(state.staff.length + 1).padStart(4, '0'),
+    hoTen: '', unitId: state.unitFilter !== 'ALL' ? state.unitFilter : 'VP_TCT',
+    trangThai: 'Đang làm việc', gioiTinh: 'Nam', vungLuong: 'VUNG_III', phepNam: 12, phepDaNghi: 0, heSoLCB: 0, heSoLCV: 0
+  };
+  if (!emp) return;
+  document.getElementById('drawerTitle').textContent = staffId ? ('Hồ sơ: ' + (emp.hoTen || emp.maNV)) : 'Thêm mới nhân sự (48 cột)';
+  document.getElementById('drawerDeleteBtn')?.classList.toggle('hidden', !staffId);
+  renderDrawerContent(emp);
+  document.getElementById('staffDrawer')?.classList.remove('hidden');
+}
+function closeStaffDrawer() { document.getElementById('staffDrawer')?.classList.add('hidden'); }
+function switchDrawerTab(gid) {
+  state.drawerTab = gid;
+  document.querySelectorAll('#drawerTabs .drawer-tab-btn').forEach(b => {
+    const active = b.dataset.gid === gid;
+    b.className = 'drawer-tab-btn px-3 py-2 text-xs font-bold border-b-2 transition whitespace-nowrap ' +
+      (active ? 'border-[#087b4b] bg-white text-[#075638]' : 'border-transparent text-slate-600 hover:bg-emerald-100/60');
+  });
+  document.querySelectorAll('#staffDrawerForm .drawer-group-pane').forEach(p => p.classList.toggle('hidden', p.dataset.gid !== gid));
+}
+function renderDrawerContent(emp) {
+  const tabsHost = document.getElementById('drawerTabs');
+  const formHost = document.getElementById('staffDrawerForm');
+  tabsHost.innerHTML = COLUMN_GROUPS.map(g =>
+    `<button type="button" data-gid="${g.id}" onclick="switchDrawerTab('${g.id}')" class="drawer-tab-btn px-3 py-2 text-xs font-bold border-b-2 transition whitespace-nowrap ${g.id === state.drawerTab ? 'border-[#087b4b] bg-white text-[#075638]' : 'border-transparent text-slate-600'}">${esc(g.label)}</button>`
+  ).join('');
+  formHost.innerHTML = `<input type="hidden" name="id" value="${esc(emp.id || '')}" />` +
+    COLUMN_GROUPS.map(g => `
+      <div class="drawer-group-pane grid grid-cols-1 md:grid-cols-2 gap-3 ${g.id === state.drawerTab ? '' : 'hidden'}" data-gid="${g.id}">
+        ${g.cols.map(c => {
+          const val = emp[c.key] ?? '';
+          if (c.type === 'unit') return `<div><label class="block font-bold text-slate-700 mb-1">${esc(c.label)}</label><select name="${c.key}" class="w-full min-h-[40px] border border-slate-300 rounded-lg px-3 bg-white font-semibold">${UNITS.map(u => `<option value="${u.id}" ${String(val) === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</select></div>`;
+          if (c.type === 'select') return `<div><label class="block font-bold text-slate-700 mb-1">${esc(c.label)}</label><select name="${c.key}" class="w-full min-h-[40px] border border-slate-300 rounded-lg px-3 bg-white font-semibold">${(c.options || []).map(opt => `<option value="${esc(opt)}" ${String(val) === opt ? 'selected' : ''}>${esc(opt)}</option>`).join('')}</select></div>`;
+          return `<div><label class="block font-bold text-slate-700 mb-1">${esc(c.label)}</label><input type="${c.type === 'date' ? 'date' : (c.type === 'number' ? 'number' : 'text')}" ${c.type === 'number' ? 'step="any"' : ''} name="${c.key}" value="${esc(val)}" class="w-full min-h-[40px] border border-slate-300 rounded-lg px-3 focus:outline-none focus:border-[#087b4b]" /></div>`;
+        }).join('')}
+      </div>
+    `).join('');
+}
+function saveStaffDrawer(e) {
+  e.preventDefault();
+  const obj = Object.fromEntries(new FormData(e.target).entries());
+  obj.hoTen = String(obj.hoTen || '').trim();
+  if (!obj.hoTen) { showToast('Vui lòng nhập Họ và tên.', 'warn'); return; }
+  ['stt', 'heSoLCB', 'phuCapLCB', 'heSoLCV', 'phuCapLCV', 'phepNam'].forEach(k => { if (obj[k] !== undefined && obj[k] !== '') obj[k] = Number(obj[k]) || 0; });
+  const idx = state.drawerId ? state.staff.findIndex(x => x.id === state.drawerId) : -1;
+  if (idx >= 0) { state.staff[idx] = Object.assign({}, state.staff[idx], obj); showToast('Đã cập nhật hồ sơ ' + obj.hoTen); }
+  else { obj.id = 'NV_' + Date.now(); obj.phepDaNghi = 0; state.staff.unshift(obj); showToast('Đã thêm mới hồ sơ ' + obj.hoTen); }
+  saveState(); closeStaffDrawer(); renderModule();
+}
+function deleteCurrentStaff() {
+  if (!state.drawerId) return;
+  const idx = state.staff.findIndex(x => x.id === state.drawerId);
+  if (idx < 0) return;
+  const name = state.staff[idx].hoTen;
+  state.staff.splice(idx, 1); saveState(); closeStaffDrawer(); renderModule(); showToast('Đã xóa hồ sơ ' + name);
+}
+function exportStaff48Cols() {
+  const rows = getFilteredStaff().map((e, i) => {
+    const out = {};
+    ALL_48_COLS.forEach(c => { out[c.label] = c.key === 'stt' ? i + 1 : (c.key === 'unitId' ? unitName(e[c.key]) : (e[c.key] ?? '')); });
+    return out;
+  });
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'DanhSach_NhanSu_48Cot');
+  XLSX.writeFile(wb, `VINAPACO_48Cot_${state.unitFilter}.xlsx`);
+  showToast(`Đã xuất ${rows.length} hồ sơ ra Excel 48 cột.`);
+}
+
+// ---------------- PHÂN HỆ 02: CHẤM CÔNG & PHÉP ----------------
+function renderAttendanceLeave(vp) {
+  const rows = getFilteredStaff();
+  const totalCong = rows.reduce((s, e) => s + (Number(e.congThoiGian) || 0), 0);
+  const totalPhep = rows.reduce((s, e) => s + (Number(e.phepDaNghi) || 0), 0);
+  const totalCon = rows.reduce((s, e) => s + Math.max(0, (Number(e.phepNam) || 12) - (Number(e.phepDaNghi) || 0)), 0);
+  vp.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm md:text-base font-extrabold text-[#075638] uppercase">02. Chấm công &amp; Phép năm Đơn vị</h2>
+          <p class="text-xs text-slate-600 mt-0.5"><b>${rows.length}</b> CBNV • Tổng công TG: <b>${totalCong}</b> • Đã nghỉ: <b>${totalPhep}</b> • Còn lại: <b class="text-emerald-700">${totalCon}</b> ngày</p>
+        </div>
+        <button onclick="syncToPayrollBridge()" class="min-h-[40px] px-4 py-2 rounded-xl bg-[#087b4b] hover:bg-[#075638] text-white text-xs font-extrabold shadow-sm">🗓️ Đồng bộ Payroll_2.html</button>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full hr-table border-collapse">
+          <thead><tr><th>STT</th><th>Mã NV</th><th>Họ và tên</th><th>Đơn vị</th><th>Công TG</th><th>Công Phép</th><th>Công Lễ/VR</th><th>Công K3</th><th>Phép năm</th><th>Đã nghỉ</th><th>Còn lại</th></tr></thead>
+          <tbody>
+            ${rows.map((e, i) => `
+              <tr class="bg-white hover:bg-emerald-50/40">
+                <td class="text-center">${i + 1}</td><td>${esc(e.maNV)}</td><td class="font-bold">${esc(e.hoTen)}</td><td>${esc(unitName(e.unitId))}</td>
+                <td class="text-center tabular-nums font-bold">${Number(e.congThoiGian) || 0}</td>
+                <td class="text-center tabular-nums">${Number(e.congPhep) || 0}</td>
+                <td class="text-center tabular-nums">${Number(e.congLeVR) || 0}</td>
+                <td class="text-center tabular-nums text-purple-700 font-semibold">${Number(e.congK3) || 0}</td>
+                <td class="text-center tabular-nums">${Number(e.phepNam) || 12}</td>
+                <td class="text-center tabular-nums text-amber-700">${Number(e.phepDaNghi) || 0}</td>
+                <td class="text-center tabular-nums font-extrabold text-emerald-700">${Math.max(0, (Number(e.phepNam) || 12) - (Number(e.phepDaNghi) || 0))}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ---------------- PHÂN HỆ 03: TÍNH LƯƠNG NHANH ----------------
+function estimateEmployeePay(e) {
+  const p = state.payrollParams;
+  const cong = Number(e.congThoiGian) || 20;
+  const cChuan = Number(p.congChuan) || 26;
+  const lttv = e.vungLuong === 'VUNG_I' ? p.luongTTVVung1 : p.luongTTVVung3;
+  const luongCB = Math.round(((Number(e.heSoLCB) || 0) + (Number(e.phuCapLCB) || 0)) * p.luongCB * (cong / cChuan));
+  const luongCV = Math.round(((Number(e.heSoLCV) || 0) + (Number(e.phuCapLCV) || 0)) * p.luongCV * (cong / cChuan) * (Number(e.heSoHTCV) || 1));
+  const bh = Math.round(((Number(e.heSoLCB) || 0) + (Number(e.phuCapLCB) || 0)) * lttv * p.bhRate);
+  const tamUng = Number(e.tamUng) || 0;
+  return { luongCB, luongCV, bh, tamUng, thucLinh: Math.max(0, luongCB + luongCV - bh - tamUng) };
+}
+function renderUnitPayroll(vp) {
+  const calcs = getFilteredStaff().map(e => ({ e, c: estimateEmployeePay(e) }));
+  const sum = k => calcs.reduce((s, x) => s + x.c[k], 0);
+  vp.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm md:text-base font-extrabold text-[#075638] uppercase">03. Tính lương Nhanh Đơn vị</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Ước tính nhanh quỹ lương trên dữ liệu 48 cột. Đồng bộ sang <b>Payroll_2.html</b> để tính đủ 11 tab.</p>
+        </div>
+        <button onclick="syncToPayrollBridge()" class="min-h-[40px] px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow">💰 Đồng bộ &amp; Mở Payroll_2.html</button>
+      </div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 border-l-4 border-l-blue-600 p-3.5"><div class="text-slate-500 font-semibold">Quỹ Lương CB</div><div class="text-base sm:text-lg font-extrabold text-blue-900 mt-1 tabular-nums">${fmtMoney(sum('luongCB'))} đ</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 border-l-4 border-l-indigo-600 p-3.5"><div class="text-slate-500 font-semibold">Quỹ Lương CV</div><div class="text-base sm:text-lg font-extrabold text-indigo-900 mt-1 tabular-nums">${fmtMoney(sum('luongCV'))} đ</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 border-l-4 border-l-rose-500 p-3.5"><div class="text-slate-500 font-semibold">Trích BH (10,5%)</div><div class="text-base sm:text-lg font-extrabold text-rose-700 mt-1 tabular-nums">${fmtMoney(sum('bh'))} đ</div></div>
+        <div class="bg-emerald-50 rounded-xl border border-emerald-300 border-l-4 border-l-emerald-600 p-3.5"><div class="text-emerald-900 font-semibold">Thực lĩnh dự kiến</div><div class="text-base sm:text-lg font-extrabold text-[#075638] mt-1 tabular-nums">${fmtMoney(sum('thucLinh'))} đ</div></div>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full hr-table border-collapse">
+          <thead><tr><th>STT</th><th>Họ và tên</th><th>Đơn vị</th><th>HS LCB</th><th>HS LCV</th><th>Lương CB</th><th>Lương CV</th><th>BH (10,5%)</th><th>Tạm ứng</th><th>Thực lĩnh</th></tr></thead>
+          <tbody>
+            ${calcs.map((x, i) => `
+              <tr class="bg-white hover:bg-emerald-50/40">
+                <td class="text-center">${i + 1}</td><td class="font-bold">${esc(x.e.hoTen)}</td><td>${esc(unitName(x.e.unitId))}</td>
+                <td class="text-center tabular-nums">${(Number(x.e.heSoLCB) || 0).toFixed(2)}</td>
+                <td class="text-center tabular-nums">${(Number(x.e.heSoLCV) || 0).toFixed(2)}</td>
+                <td class="text-right tabular-nums">${fmtMoney(x.c.luongCB)}</td>
+                <td class="text-right tabular-nums">${fmtMoney(x.c.luongCV)}</td>
+                <td class="text-right tabular-nums text-rose-700">${fmtMoney(x.c.bh)}</td>
+                <td class="text-right tabular-nums text-amber-700">${fmtMoney(x.c.tamUng)}</td>
+                <td class="text-right tabular-nums font-extrabold text-[#075638]">${fmtMoney(x.c.thucLinh)}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ---------------- PHÂN HỆ 04: DASHBOARD PHÂN TÍCH ----------------
+function renderHrAnalytics(vp) {
+  const total = state.staff.length;
+  const completeSTK = state.staff.filter(e => String(e.soTaiKhoan || '').trim()).length;
+  const completeHS = state.staff.filter(e => Number(e.heSoLCB) > 0 && Number(e.heSoLCV) > 0).length;
+  const pct = total ? Math.round((completeSTK / total) * 100) : 0;
+  vp.innerHTML = `
+    <div class="space-y-4">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        <div class="bg-white rounded-xl border border-emerald-200 p-4 shadow-sm"><div class="text-slate-500 font-semibold">Tổng quân số</div><div class="text-2xl font-extrabold text-[#075638] mt-1">${total}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><div class="text-slate-500 font-semibold">Đủ HS LCB/LCV</div><div class="text-2xl font-extrabold text-indigo-800 mt-1">${completeHS}/${total}</div></div>
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm"><div class="text-slate-500 font-semibold">Đã có STK</div><div class="text-2xl font-extrabold text-amber-700 mt-1">${completeSTK}/${total}</div></div>
+        <div class="bg-emerald-50 rounded-xl border border-emerald-300 p-4 shadow-sm"><div class="text-emerald-900 font-semibold">Tỷ lệ hoàn thiện STK</div><div class="text-2xl font-extrabold text-[#075638] mt-1">${pct}%</div></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><h3 class="text-xs font-extrabold uppercase text-[#075638] mb-2">Cơ cấu lao động theo đơn vị</h3><div class="h-64 sm:h-72"><canvas id="chartByUnit"></canvas></div></div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><h3 class="text-xs font-extrabold uppercase text-[#075638] mb-2">Cơ cấu trình độ chuyên môn</h3><div class="h-64 sm:h-72"><canvas id="chartByEdu"></canvas></div></div>
+      </div>
+    </div>`;
+  setTimeout(() => {
+    const uMap = {}, eMap = {};
+    state.staff.forEach(e => {
+      uMap[unitName(e.unitId)] = (uMap[unitName(e.unitId)] || 0) + 1;
+      eMap[e.trinhDoChuyenMon || 'Chưa rõ'] = (eMap[e.trinhDoChuyenMon || 'Chưa rõ'] || 0) + 1;
+    });
+    const ctxU = document.getElementById('chartByUnit');
+    if (ctxU && typeof Chart !== 'undefined') charts.unit = new Chart(ctxU, { type: 'bar', data: { labels: Object.keys(uMap), datasets: [{ label: 'Số CBNV', data: Object.values(uMap), backgroundColor: '#087b4b', borderRadius: 6 }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } } });
+    const ctxE = document.getElementById('chartByEdu');
+    if (ctxE && typeof Chart !== 'undefined') charts.edu = new Chart(ctxE, { type: 'doughnut', data: { labels: Object.keys(eMap), datasets: [{ data: Object.values(eMap), backgroundColor: ['#087b4b', '#0d9660', '#38bdf8', '#f59e0b', '#6366f1', '#94a3b8'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+  }, 30);
+}
+
+// ---------------- PHÂN HỆ 05: NẠP & CHUẨN HÓA EXCEL 48 CỘT (3 BƯỚC) ----------------
+function normalizeHeaderKey(str) {
+  return String(str || '').replace(/[\r\n\t]+/g, ' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function resolveUnitIdFromText(text) {
+  const norm = normalizeHeaderKey(text);
+  if (!norm) return null;
+  const exact = UNITS.find(u => normalizeHeaderKey(u.id) === norm || normalizeHeaderKey(u.name) === norm);
+  if (exact) return exact.id;
+  const part = UNITS.find(u => norm.includes(normalizeHeaderKey(u.name)) || normalizeHeaderKey(u.name).includes(norm));
+  if (part) return part.id;
+  if (norm.includes('truong ca') || norm.includes('hanh chinh')) return 'TO_HCTC';
+  if (norm.includes('van phong')) return 'VP_TCT';
+  return null;
+}
+function findMatchingExistingStaffIndex(rec) {
+  const ma = normalizeHeaderKey(rec.maNV);
+  const cccd = normalizeHeaderKey(rec.cccd);
+  const name = normalizeHeaderKey(rec.hoTen);
+  return state.staff.findIndex(s => {
+    if (ma && normalizeHeaderKey(s.maNV) === ma) return true;
+    if (cccd && cccd.length >= 9 && normalizeHeaderKey(s.cccd) === cccd) return true;
+    if (name && normalizeHeaderKey(s.hoTen) === name && s.unitId === rec.unitId) return true;
+    return false;
+  });
+}
+function downloadTemplate48Cols() {
+  const headers = ALL_48_COLS.map(c => c.label);
+  const sample = ALL_48_COLS.map(c => c.key === 'maNV' ? 'VP999' : (c.key === 'hoTen' ? 'Nguyễn Văn Mẫu' : (c.key === 'unitId' ? 'Văn phòng TCT' : (c.key === 'heSoLCB' ? 1.83 : (c.key === 'heSoLCV' ? 2.4 : '')))));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers, sample]), 'Mau_48_Cot_VINAPACO');
+  XLSX.writeFile(wb, 'VINAPACO_Mau_Ho_So_48_Cot.xlsx');
+  showToast('Đã tải xuống mẫu Excel 48 cột.');
+}
+function openUnitImportModal() {
+  const modal = document.getElementById('unitImportModal');
+  modal.classList.remove('hidden');
+  renderImportWizardBody(document.getElementById('unitImportModalBody'), true);
+}
+function closeUnitImportModal() { document.getElementById('unitImportModal')?.classList.add('hidden'); }
+function renderImportWizard(vp) {
+  vp.innerHTML = `<div id="importWizardMainHost"></div>`;
+  renderImportWizardBody(document.getElementById('importWizardMainHost'), false);
+}
+function handleUnitFileDrop(event, isModal) {
+  const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+  if (file) processImportFile(file, isModal);
+}
+function handleImportFile(event, isModal) {
+  const file = event.target && event.target.files && event.target.files[0];
+  if (file) processImportFile(file, isModal);
+}
+
+const IMPORT_COL_ALIASES = {
+  maNV: ['ma nv', 'ma nhan vien', 'manv', 'msnv', 'code'],
+  hoTen: ['ho va ten', 'ho ten', 'ten nhan vien', 'cbnv', 'fullname', 'name'],
+  unitId: ['don vi', 'phong ban', 'unit', 'ma don vi'],
+  chucDanh: ['chuc vu', 'chuc danh', 'vi tri'],
+  gioiTinh: ['gioi tinh', 'gt'],
+  ngaySinh: ['ngay sinh', 'nam sinh', 'dob'],
+  cccd: ['cccd', 'cmnd', 'so cccd'],
+  soDienThoai: ['sdt', 'so dien thoai', 'dien thoai'],
+  heSoLCB: ['hs lcb', 'he so lcb', 'hsl cb'],
+  heSoLCV: ['hs lcv', 'he so lcv', 'hsl cv'],
+  soTaiKhoan: ['stk', 'so tk', 'so tai khoan', 'tai khoan'],
+  nganHang: ['ngan hang', 'bank'],
+  phepNam: ['phep nam', 'tong phep']
+};
+
+window.__vpActiveWorkbook = null;
+window.__vpActiveFileName = '';
+window.__vpImportSheetName = '';
+window.__vpImportHeaderRowIdx = 0;
+window.__vpImportColHeaders = [];
+window.__vpImportNameColIdx = -1;
+
+function processImportFile(file, isModal) {
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      let bestSheet = wb.SheetNames[0], maxRows = -1;
+      wb.SheetNames.forEach(sn => {
+        const arr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '' });
+        if (arr.length > maxRows) { maxRows = arr.length; bestSheet = sn; }
+      });
+      window.__vpActiveWorkbook = wb;
+      window.__vpActiveFileName = file.name;
+      window.__vpImportSheetName = bestSheet;
+      vpApplyWorkbookParsing(isModal);
+    } catch (err) {
+      showToast('Lỗi đọc tệp Excel: ' + err.message, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function vpApplyWorkbookParsing(isModal, manualHeaderRowIdx, manualNameColIdx) {
+  const wb = window.__vpActiveWorkbook;
+  if (!wb) return;
+  const sheetName = window.__vpImportSheetName || wb.SheetNames[0];
+  const matrix = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: '', raw: true });
+  let headerRowIdx = 0, bestScore = -1;
+  for (let r = 0; r < Math.min(30, matrix.length); r++) {
+    let score = 0;
+    (matrix[r] || []).forEach(cell => {
+      const nk = normalizeHeaderKey(cell);
+      if (IMPORT_COL_ALIASES.hoTen.some(a => nk.includes(a))) score += 10;
+      else if (IMPORT_COL_ALIASES.maNV.some(a => nk.includes(a)) || nk.includes('don vi') || nk.includes('chuc')) score += 3;
+    });
+    if (score > bestScore) { bestScore = score; headerRowIdx = r; }
+  }
+  if (typeof manualHeaderRowIdx === 'number' && manualHeaderRowIdx >= 0) headerRowIdx = manualHeaderRowIdx;
+  window.__vpImportHeaderRowIdx = headerRowIdx;
+
+  const r1 = matrix[headerRowIdx] || [];
+  const colHeaders = r1.map((h, i) => String(h || '').trim() || ('Cot_' + (i + 1)));
+  window.__vpImportColHeaders = colHeaders;
+
+  const colIdxMap = {};
+  Object.keys(IMPORT_COL_ALIASES).forEach(field => {
+    const idx = colHeaders.findIndex(h => {
+      const nk = normalizeHeaderKey(h);
+      return IMPORT_COL_ALIASES[field].some(a => nk === a || (a.length >= 4 && nk.includes(a)));
+    });
+    if (idx >= 0) colIdxMap[field] = idx;
+  });
+  if (typeof manualNameColIdx === 'number' && manualNameColIdx >= 0) colIdxMap.hoTen = manualNameColIdx;
+  window.__vpImportNameColIdx = colIdxMap.hoTen !== undefined ? colIdxMap.hoTen : -1;
+
+  const mapped = [];
+  for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+    const row = matrix[r] || [];
+    const hoTenRaw = colIdxMap.hoTen !== undefined ? String(row[colIdxMap.hoTen] || '').trim() : '';
+    const maNVRaw = colIdxMap.maNV !== undefined ? String(row[colIdxMap.maNV] || '').trim() : '';
+    if (hoTenRaw.length < 2 && !maNVRaw) continue;
+    if (/^(tong cong|cong|ghi chu)$/i.test(normalizeHeaderKey(hoTenRaw))) continue;
+    const rec = { id: 'IMP_' + Date.now() + '_' + r, trangThai: 'Đang làm việc', phepNam: 12, phepDaNghi: 0 };
+    Object.keys(colIdxMap).forEach(f => { rec[f] = row[colIdxMap[f]] ?? ''; });
+    rec.hoTen = hoTenRaw || maNVRaw;
+    rec.maNV = maNVRaw || ('NV' + String(mapped.length + 1).padStart(4, '0'));
+    rec.heSoLCB = Number(String(rec.heSoLCB || 0).replace(',', '.')) || 0;
+    rec.heSoLCV = Number(String(rec.heSoLCV || 0).replace(',', '.')) || 0;
+    rec.soTaiKhoan = String(rec.soTaiKhoan || '').trim();
+    rec.unitId = state.importTargetUnit === 'AUTO' ? (resolveUnitIdFromText(rec.unitId) || 'VP_TCT') : state.importTargetUnit;
+    const matchIdx = findMatchingExistingStaffIndex(rec);
+    rec._action = (state.importMode === 'merge' && matchIdx >= 0) ? 'UPDATE' : 'ADD';
+    mapped.push(rec);
+  }
+  state.pendingImport = mapped;
+  state.importMeta = {
+    fileName: window.__vpActiveFileName,
+    sheetName, sheetNames: wb.SheetNames.slice(),
+    totalRawRows: matrix.length,
+    headerRowNumber: headerRowIdx + 1,
+    mappedColCount: Object.keys(colIdxMap).length,
+    validCount: mapped.length,
+    addCount: mapped.filter(x => x._action === 'ADD').length,
+    updateCount: mapped.filter(x => x._action === 'UPDATE').length
+  };
+  renderImportWizardBody(document.getElementById(isModal ? 'unitImportModalBody' : 'importWizardMainHost'), isModal);
+  showToast(`Đã nhận diện ${mapped.length} dòng hợp lệ từ ${window.__vpActiveFileName}`);
+}
+
+function vpReapplyImportDiagnostics(isModal) {
+  const sfx = isModal ? 'm' : 'p';
+  const sheetSel = document.getElementById('impSheetSel_' + sfx);
+  const rowInp = document.getElementById('impHeaderRow_' + sfx);
+  const nameSel = document.getElementById('impNameCol_' + sfx);
+  if (sheetSel && sheetSel.value) window.__vpImportSheetName = sheetSel.value;
+  const hr = rowInp ? (Math.max(1, parseInt(rowInp.value, 10) || 1) - 1) : window.__vpImportHeaderRowIdx;
+  const nc = nameSel && nameSel.value !== '' ? parseInt(nameSel.value, 10) : undefined;
+  vpApplyWorkbookParsing(isModal, hr, nc);
+}
+
+function renderImportWizardBody(host, isModal) {
+  if (!host) return;
+  const sfx = isModal ? 'm' : 'p';
+  const meta = state.importMeta;
+  const colHeaders = window.__vpImportColHeaders || [];
+  host.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm space-y-3 text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="font-extrabold text-[#075638] uppercase text-sm">Bước 1: Chọn đơn vị đích &amp; chế độ nạp</div>
+          <button type="button" onclick="downloadTemplate48Cols()" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-[#075638] border border-emerald-300 font-bold">⬇️ Tải mẫu 48 cột</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <select onchange="state.importTargetUnit=this.value" class="min-h-[40px] border border-slate-300 rounded-lg px-3 bg-white font-semibold">
+            <option value="AUTO" ${state.importTargetUnit === 'AUTO' ? 'selected' : ''}>Tự động nhận diện đơn vị</option>
+            ${UNITS.map(u => `<option value="${u.id}" ${state.importTargetUnit === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}
+          </select>
+          <div class="flex gap-2">
+            <label class="flex-1 flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer font-semibold"><input type="radio" name="impMode_${sfx}" ${state.importMode === 'merge' ? 'checked' : ''} onchange="state.importMode='merge'" />Nạp gộp</label>
+            <label class="flex-1 flex items-center gap-2 border rounded-lg px-3 py-2 cursor-pointer font-semibold"><input type="radio" name="impMode_${sfx}" ${state.importMode === 'replace' ? 'checked' : ''} onchange="state.importMode='replace'" />Thay thế ĐV</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border-2 border-dashed border-emerald-300 p-5 text-center" ondragover="event.preventDefault()" ondrop="event.preventDefault();handleUnitFileDrop(event,${isModal})">
+        <div class="text-2xl mb-1">📂</div>
+        <div class="font-extrabold text-[#075638] text-sm">Bước 2: Kéo thả hoặc chọn tệp Excel (.xlsx, .xls, .csv)</div>
+        <label class="inline-block mt-3 px-5 py-2.5 rounded-xl bg-[#087b4b] hover:bg-[#075638] text-white text-xs font-extrabold cursor-pointer shadow">
+          Chọn tệp Excel / CSV
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="handleImportFile(event,${isModal})" class="hidden" />
+        </label>
+      </div>
+
+      ${meta ? `
+        <div class="rounded-xl border border-sky-200 bg-sky-50/70 p-3.5 space-y-2.5 text-xs">
+          <div class="font-extrabold text-sky-950">🔎 Chẩn đoán: ${esc(meta.fileName)} (${meta.totalRawRows} dòng thô • Khớp ${meta.mappedColCount} cột)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+            <select id="impSheetSel_${sfx}" class="border rounded-lg px-2 py-1.5 bg-white font-semibold">${meta.sheetNames.map(sn => `<option value="${esc(sn)}" ${sn === meta.sheetName ? 'selected' : ''}>${esc(sn)}</option>`).join('')}</select>
+            <input id="impHeaderRow_${sfx}" type="number" min="1" value="${meta.headerRowNumber}" class="border rounded-lg px-2 py-1.5 bg-white font-bold" />
+            <select id="impNameCol_${sfx}" class="border rounded-lg px-2 py-1.5 bg-white font-semibold">${colHeaders.map((h, i) => `<option value="${i}" ${i === window.__vpImportNameColIdx ? 'selected' : ''}>Cột ${i + 1}: ${esc(h)}</option>`).join('')}</select>
+            <button type="button" onclick="vpReapplyImportDiagnostics(${isModal})" class="px-3 py-1.5 rounded-lg bg-sky-700 text-white font-bold">↻ Áp dụng lại</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-300 p-4 space-y-3 text-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-[#075638]">Bước 3: Xem trước (${meta.validCount} CBNV — Thêm ${meta.addCount} / Cập nhật ${meta.updateCount})</div>
+            <button type="button" onclick="confirmImportUnit(${isModal})" class="px-4 py-2 rounded-xl bg-[#087b4b] text-white font-extrabold">✓ Xác nhận lưu</button>
+          </div>
+          <div class="overflow-x-auto max-h-64 border rounded-xl">
+            <table class="w-full hr-table border-collapse">
+              <thead><tr><th>Trạng thái</th><th>Mã NV</th><th>Họ và tên</th><th>Đơn vị</th><th>HS LCB</th><th>HS LCV</th><th>STK</th></tr></thead>
+              <tbody>${state.pendingImport.slice(0, 60).map(r => `<tr><td class="font-bold text-emerald-700">${r._action}</td><td>${esc(r.maNV)}</td><td class="font-bold">${esc(r.hoTen)}</td><td>${esc(unitName(r.unitId))}</td><td class="text-right">${r.heSoLCB}</td><td class="text-right">${r.heSoLCV}</td><td>${esc(r.soTaiKhoan || 'Thiếu')}</td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      ` : ''}
+    </div>`;
+}
+
+function confirmImportUnit(isModal) {
+  const rows = state.pendingImport || [];
+  if (!rows.length) { showToast('Không có dữ liệu hợp lệ.', 'warn'); return; }
+  const clean = rows.map(r => { const c = { ...r }; delete c._action; return c; });
+  if (state.importMode === 'replace' && state.importTargetUnit !== 'AUTO') {
+    state.staff = state.staff.filter(e => e.unitId !== state.importTargetUnit).concat(clean);
+  } else {
+    clean.forEach(rec => {
+      const idx = findMatchingExistingStaffIndex(rec);
+      if (idx >= 0) state.staff[idx] = Object.assign({}, state.staff[idx], rec);
+      else state.staff.unshift(rec);
+    });
+  }
+  state.pendingImport = []; state.importMeta = null;
+  saveState();
+  if (isModal) closeUnitImportModal();
+  showToast(`Đã lưu thành công ${clean.length} hồ sơ.`);
+  switchModule('staff360');
+}
+
+// ---------------- PHÂN HỆ 06: SỔ QUYẾT ĐỊNH ----------------
+function renderDecisions(vp) {
+  vp.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+        <h2 class="text-sm md:text-base font-extrabold text-[#075638] uppercase mb-3">06. Sổ Quyết định &amp; Mẫu TCT</h2>
+        <form onsubmit="addDecision(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs">
+          <input name="soQD" required placeholder="Số QĐ" class="min-h-[40px] border border-slate-300 rounded-lg px-3" />
+          <input name="ngayKy" type="date" required class="min-h-[40px] border border-slate-300 rounded-lg px-3" />
+          <select name="loai" class="min-h-[40px] border border-slate-300 rounded-lg px-3 bg-white font-semibold"><option>Tuyển dụng</option><option>Điều động</option><option>Nâng lương</option><option>Nghỉ hưu</option></select>
+          <input name="hoTen" required placeholder="Họ tên CBNV" class="min-h-[40px] border border-slate-300 rounded-lg px-3" />
+          <select name="unitId" class="min-h-[40px] border border-slate-300 rounded-lg px-3 bg-white">${UNITS.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select>
+          <button type="submit" class="min-h-[40px] px-4 rounded-lg bg-[#087b4b] text-white font-extrabold">+ Thêm QĐ</button>
+          <input name="noiDung" placeholder="Nội dung tóm tắt..." class="sm:col-span-2 lg:col-span-6 min-h-[40px] border border-slate-300 rounded-lg px-3" />
+        </form>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full hr-table border-collapse">
+          <thead><tr><th>STT</th><th>Số QĐ</th><th>Ngày ký</th><th>Loại</th><th>CBNV</th><th>Đơn vị</th><th>Nội dung</th></tr></thead>
+          <tbody>${state.decisions.map((d, i) => `<tr><td class="text-center">${i + 1}</td><td class="font-bold text-[#075638]">${esc(d.soQD)}</td><td class="text-center">${esc(d.ngayKy)}</td><td class="text-center">${esc(d.loai)}</td><td class="font-semibold">${esc(d.hoTen)}</td><td>${esc(unitName(d.unitId))}</td><td>${esc(d.noiDung)}</td></tr>`).join('')}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+function addDecision(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  state.decisions.unshift({ id: 'QD_' + Date.now(), soQD: fd.get('soQD'), ngayKy: fd.get('ngayKy'), loai: fd.get('loai'), hoTen: fd.get('hoTen'), unitId: fd.get('unitId'), noiDung: fd.get('noiDung') || '' });
+  saveState(); renderDecisions(document.getElementById('moduleViewport')); showToast('Đã lưu quyết định mới.');
+}
+
+// ---------------- PHÂN HỆ 07: CÂN ĐỐI ĐỊNH BIÊN ----------------
+function renderBenchmarks(vp) {
+  const counts = state.staff.reduce((m, e) => { m[e.unitId] = (m[e.unitId] || 0) + 1; return m; }, {});
+  const totalQuota = UNITS.reduce((s, u) => s + u.quota, 0);
+  vp.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm">
+        <h2 class="text-sm md:text-base font-extrabold text-[#075638] uppercase">07. Cân đối Định biên 3 Mốc</h2>
+        <p class="text-xs text-slate-600 mt-0.5">Định biên giao: <b>${totalQuota}</b> • Hiện có: <b>${state.staff.length}</b></p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full hr-table border-collapse">
+          <thead><tr><th>STT</th><th>Đơn vị</th><th>Định biên</th><th>Hiện có</th><th>Chênh lệch</th><th>Trạng thái</th></tr></thead>
+          <tbody>${UNITS.map((u, i) => {
+            const cur = counts[u.id] || 0, diff = cur - u.quota;
+            return `<tr><td class="text-center">${i + 1}</td><td class="font-bold">${esc(u.name)}</td><td class="text-center">${u.quota}</td><td class="text-center font-bold">${cur}</td><td class="text-center font-extrabold ${diff < 0 ? 'text-amber-700' : (diff > 0 ? 'text-rose-700' : 'text-emerald-700')}">${diff > 0 ? '+' + diff : diff}</td><td class="text-center">${diff === 0 ? 'Đủ biên' : (diff < 0 ? 'Thiếu biên' : 'Vượt biên')}</td></tr>`;
+          }).join('')}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ---------------- PHÂN HỆ 08: CẢNH BÁO NGHỈ HƯU ----------------
+function getMonthsToRetire(emp) {
+  if (!emp || !emp.ngaySinh) return 999;
+  const dob = new Date(emp.ngaySinh);
+  if (isNaN(dob.getTime())) return 999;
+  const isFemale = String(emp.gioiTinh || '').toLowerCase().includes('nữ');
+  const retireDate = new Date(dob.getFullYear() + (isFemale ? 57 : 61), dob.getMonth(), dob.getDate());
+  const now = new Date();
+  return Math.round((retireDate.getFullYear() - now.getFullYear()) * 12 + (retireDate.getMonth() - now.getMonth()));
+}
+function renderAlerts(vp) {
+  const list = state.staff.map(e => ({ e, months: getMonthsToRetire(e) })).filter(x => x.months >= -12 && x.months <= 24).sort((a, b) => a.months - b.months);
+  vp.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-amber-200 p-4 shadow-sm">
+        <h2 class="text-sm md:text-base font-extrabold text-amber-900 uppercase">08. Cảnh báo Nghỉ hưu (24 tháng tới)</h2>
+        <p class="text-xs text-slate-600 mt-0.5">Phát hiện <b>${list.length}</b> CBNV sắp đến tuổi nghỉ hưu.</p>
+      </div>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full hr-table border-collapse">
+          <thead><tr><th>STT</th><th>Họ và tên</th><th>Đơn vị</th><th>GT</th><th>Ngày sinh</th><th>Còn lại</th><th>Mức độ</th></tr></thead>
+          <tbody>${list.length ? list.map((x, i) => `<tr class="${x.months <= 6 ? 'row-danger' : 'row-warn'}"><td class="text-center">${i + 1}</td><td class="font-bold">${esc(x.e.hoTen)}</td><td>${esc(unitName(x.e.unitId))}</td><td class="text-center">${esc(x.e.gioiTinh)}</td><td class="text-center">${esc(x.e.ngaySinh)}</td><td class="text-center font-bold">${x.months <= 0 ? 'Đã đến tuổi' : x.months + ' tháng'}</td><td class="text-center font-bold">${x.months <= 6 ? '<span class="text-rose-700">Khẩn cấp</span>' : '<span class="text-amber-700">Theo dõi</span>'}</td></tr>`).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">Không có cảnh báo nào.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ============================================================================
+// 5. PHÂN HỆ 09: GOOGLE DRIVE STORAGE HUB & ĐỒNG BỘ ĐA THIẾT BỊ
+// ============================================================================
+const APPS_SCRIPT_CODE = `/**
+ * VINAPACO HRMS — Google Apps Script Web App Bridge (Code.gs)
+ * Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone
+ */
+const ROOT_NAME = 'VINAPACO_HRMS_DATA';
+const SUB_FOLDERS = { snapshots: '01_Snapshots_JSON', excel: '02_Excel_48Cot', bridge: '03_Payroll_Bridge' };
+function getOrCreateFolder(parent, name) {
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
+}
+function ensureTree() {
+  const root = getOrCreateFolder(DriveApp.getRootFolder(), ROOT_NAME);
+  return { root, snapshots: getOrCreateFolder(root, SUB_FOLDERS.snapshots), excel: getOrCreateFolder(root, SUB_FOLDERS.excel), bridge: getOrCreateFolder(root, SUB_FOLDERS.bridge) };
+}
+function jsonOut(obj) { return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON); }
+function doGet(e) {
+  try {
+    const action = (e && e.parameter && e.parameter.action) || 'ping';
+    const tree = ensureTree();
+    if (action === 'ping' || action === 'initFolders') {
+      return jsonOut({ ok: true, email: Session.getActiveUser().getEmail() || 'Google Drive Web App', folderIds: { root: tree.root.getId(), snapshots: tree.snapshots.getId(), excel: tree.excel.getId(), bridge: tree.bridge.getId() } });
+    }
+    if (action === 'listFiles') {
+      const files = [];
+      ['snapshots', 'excel', 'bridge'].forEach(k => {
+        const it = tree[k].getFiles();
+        while (it.hasNext()) {
+          const f = it.next();
+          if (f.isTrashed()) continue;
+          files.push({ id: f.getId(), name: f.getName(), folderKey: k, folderName: SUB_FOLDERS[k], size: f.getSize(), modifiedTime: f.getLastUpdated().toISOString(), webViewLink: f.getUrl() });
+        }
+      });
+      files.sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime));
+      return jsonOut({ ok: true, files });
+    }
+    if (action === 'readFile' && e.parameter.fileId) {
+      const f = DriveApp.getFileById(e.parameter.fileId);
+      return jsonOut({ ok: true, name: f.getName(), content: f.getBlob().getDataAsString('UTF-8') });
+    }
+    return jsonOut({ ok: false, error: 'Unsupported action' });
+  } catch (err) { return jsonOut({ ok: false, error: String(err) }); }
+}
+function doPost(e) {
+  try {
+    const body = JSON.parse(e.postData.contents || '{}');
+    const tree = ensureTree();
+    if (body.action === 'uploadFile') {
+      const folder = tree[body.folderKey] || tree.snapshots;
+      const mime = body.mimeType || 'application/json';
+      const blob = body.isBase64 ? Utilities.newBlob(Utilities.base64Decode(body.content), mime, body.name) : Utilities.newBlob(body.content, mime, body.name);
+      const file = folder.createFile(blob);
+      return jsonOut({ ok: true, file: { id: file.getId(), name: file.getName(), size: file.getSize(), modifiedTime: file.getLastUpdated().toISOString() } });
+    }
+    if (body.action === 'deleteFile' && body.fileId) {
+      DriveApp.getFileById(body.fileId).setTrashed(true);
+      return jsonOut({ ok: true });
+    }
+    return jsonOut({ ok: false, error: 'Unsupported POST action' });
+  } catch (err) { return jsonOut({ ok: false, error: String(err) }); }
+}`;
+
+let gdriveState = {
+  config: { mode: 'dryrun', clientId: '', gasUrl: '', autoSync: false, rootFolderName: 'VINAPACO_HRMS_DATA', folderIds: { root: '', snapshots: '', excel: '', bridge: '' } },
+  connected: false, userEmail: '', accessToken: '', lastSync: '', files: [], filterFolder: 'ALL', pendingRestore: null, latestRemoteFileId: null, autoSyncTimer: null
+};
+
+function loadGDriveConfig() {
+  try {
+    const raw = safeStorage.getItem(STORAGE_KEY_GDRIVE_CFG);
+    if (raw) gdriveState.config = Object.assign(gdriveState.config, JSON.parse(raw));
+  } catch (e) {}
+  if (gdriveState.config.mode === 'dryrun') {
+    gdriveState.connected = true;
+    gdriveState.userEmail = 'Dry-Run (Mô phỏng)';
+    try { const dr = safeStorage.getItem(STORAGE_KEY_GDRIVE_DRYRUN); gdriveState.files = dr ? JSON.parse(dr) : []; } catch (e) {}
+  }
+  updateDriveHeaderUI();
+}
+function saveGDriveConfig() { safeStorage.setItem(STORAGE_KEY_GDRIVE_CFG, JSON.stringify(gdriveState.config)); updateDriveHeaderUI(); }
+function updateDriveHeaderUI() {
+  const dot = document.getElementById('driveStatusDot');
+  const txt = document.getElementById('driveStatusText');
+  if (!dot || !txt) return;
+  if (gdriveState.connected) {
+    dot.className = 'w-2 h-2 rounded-full bg-emerald-300';
+    txt.textContent = gdriveState.config.mode === 'oauth' ? 'OAuth 2.0' : (gdriveState.config.mode === 'gas' ? 'Apps Script' : 'Dry-Run');
+  } else {
+    dot.className = 'w-2 h-2 rounded-full bg-slate-300';
+    txt.textContent = 'Chưa kết nối';
+  }
+}
+function scheduleDriveAutoSync() {
+  if (!gdriveState.config.autoSync || !gdriveState.connected) return;
+  clearTimeout(gdriveState.autoSyncTimer);
+  gdriveState.autoSyncTimer = setTimeout(() => drivePushSnapshot('Auto-Sync đa thiết bị', true), 3000);
+}
+function formatBytes(b) { b = Number(b) || 0; return b < 1024 ? b + ' B' : (b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB'); }
+function tsName() { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`; }
+
+async function connectGDrive() {
+  const m = gdriveState.config.mode;
+  try {
+    if (m === 'dryrun') {
+      gdriveState.connected = true; gdriveState.userEmail = 'Dry-Run (Mô phỏng)';
+      await driveRefreshFiles(); showToast('Đã kích hoạt chế độ mô phỏng Dry-Run.');
+    } else if (m === 'gas') {
+      const url = (gdriveState.config.gasUrl || '').trim();
+      if (!url.startsWith('https://script.google.com/')) throw new Error('URL Apps Script chưa hợp lệ.');
+      const res = await fetch(`${url}?action=initFolders`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Lỗi Web App');
+      gdriveState.connected = true; gdriveState.userEmail = data.email || 'Apps Script Web App';
+      gdriveState.config.folderIds = data.folderIds || gdriveState.config.folderIds;
+      saveGDriveConfig(); await driveRefreshFiles(); checkMultiDeviceSync();
+      showToast('Đã kết nối Google Drive qua Apps Script!');
+    } else if (m === 'oauth') {
+      const cid = (gdriveState.config.clientId || '').trim();
+      if (!cid) throw new Error('Vui lòng nhập OAuth 2.0 Client ID.');
+      if (!window.google || !google.accounts || !google.accounts.oauth2) throw new Error('Google Identity Services chưa tải xong.');
+      const tc = google.accounts.oauth2.initTokenClient({
+        client_id: cid, scope: 'https://www.googleapis.com/auth/drive.file',
+        callback: async resp => {
+          if (resp.error) { showToast('Lỗi OAuth: ' + resp.error, 'error'); return; }
+          gdriveState.accessToken = resp.access_token; gdriveState.connected = true; gdriveState.userEmail = 'Google Account (OAuth)';
+          await oauthEnsureTree(); await driveRefreshFiles(); checkMultiDeviceSync();
+          updateDriveHeaderUI(); if (state.module === 'gdrive') renderGDriveHub(document.getElementById('moduleViewport'));
+          showToast('Đã kết nối Google Drive API v3!');
+        }
+      });
+      tc.requestAccessToken({ prompt: 'consent' });
+    }
+  } catch (err) { showToast('Lỗi kết nối: ' + err.message, 'error'); }
+  updateDriveHeaderUI(); if (state.module === 'gdrive') renderGDriveHub(document.getElementById('moduleViewport'));
+}
+async function oauthFindOrCreateFolder(name, parentId = null) {
+  const q = `name='${name}' and mimeType='application/vnd.google-apps.folder' and trashed=false` + (parentId ? ` and '${parentId}' in parents` : '');
+  const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`, { headers: { Authorization: `Bearer ${gdriveState.accessToken}` } });
+  const d = await r.json();
+  if (d.files && d.files.length) return d.files[0].id;
+  const meta = { name, mimeType: 'application/vnd.google-apps.folder' }; if (parentId) meta.parents = [parentId];
+  const cr = await fetch('https://www.googleapis.com/drive/v3/files', { method: 'POST', headers: { Authorization: `Bearer ${gdriveState.accessToken}`, 'Content-Type': 'application/json' }, body: JSON.stringify(meta) });
+  return (await cr.json()).id;
+}
+async function oauthEnsureTree() {
+  const root = await oauthFindOrCreateFolder('VINAPACO_HRMS_DATA');
+  gdriveState.config.folderIds = {
+    root,
+    snapshots: await oauthFindOrCreateFolder('01_Snapshots_JSON', root),
+    excel: await oauthFindOrCreateFolder('02_Excel_48Cot', root),
+    bridge: await oauthFindOrCreateFolder('03_Payroll_Bridge', root)
+  };
+  saveGDriveConfig();
+}
+async function driveRefreshFiles() {
+  if (!gdriveState.connected) return;
+  const m = gdriveState.config.mode;
+  try {
+    if (m === 'dryrun') {
+      const dr = safeStorage.getItem(STORAGE_KEY_GDRIVE_DRYRUN); gdriveState.files = dr ? JSON.parse(dr) : [];
+    } else if (m === 'gas') {
+      const d = await (await fetch(`${gdriveState.config.gasUrl}?action=listFiles`)).json();
+      if (d.ok) gdriveState.files = d.files || [];
+    } else if (m === 'oauth') {
+      const ids = gdriveState.config.folderIds, all = [];
+      for (const [k, fid] of Object.entries({ snapshots: ids.snapshots, excel: ids.excel, bridge: ids.bridge })) {
+        if (!fid) continue;
+        const d = await (await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${fid}' in parents and trashed=false`)}&fields=files(id,name,size,modifiedTime,webViewLink)&orderBy=modifiedTime desc`, { headers: { Authorization: `Bearer ${gdriveState.accessToken}` } })).json();
+        (d.files || []).forEach(f => all.push({ ...f, folderKey: k, folderName: k === 'snapshots' ? '01_Snapshots_JSON' : (k === 'excel' ? '02_Excel_48Cot' : '03_Payroll_Bridge') }));
+      }
+      gdriveState.files = all.sort((a, b) => new Date(b.modifiedTime) - new Date(a.modifiedTime));
+    }
+    if (state.module === 'gdrive') renderGDriveHub(document.getElementById('moduleViewport'));
+  } catch (err) { showToast('Lỗi tải danh sách Drive: ' + err.message, 'error'); }
+}
+async function driveUploadArtifact(folderKey, name, content, mimeType, isBase64 = false) {
+  if (!gdriveState.connected) { showToast('Vui lòng kết nối Google Drive trước.', 'warn'); switchModule('gdrive'); return false; }
+  const m = gdriveState.config.mode;
+  try {
+    if (m === 'dryrun') {
+      const folderName = folderKey === 'snapshots' ? '01_Snapshots_JSON' : (folderKey === 'excel' ? '02_Excel_48Cot' : '03_Payroll_Bridge');
+      gdriveState.files.unshift({ id: 'dry_' + Date.now(), name, folderKey, folderName, size: content.length, modifiedTime: new Date().toISOString(), isBase64, content, webViewLink: '#' });
+      safeStorage.setItem(STORAGE_KEY_GDRIVE_DRYRUN, JSON.stringify(gdriveState.files.slice(0, 20)));
+    } else if (m === 'gas') {
+      const d = await (await fetch(gdriveState.config.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'uploadFile', folderKey, name, mimeType, content, isBase64 }) })).json();
+      if (!d.ok) throw new Error(d.error);
+      await driveRefreshFiles();
+    } else if (m === 'oauth') {
+      const parentId = gdriveState.config.folderIds[folderKey];
+      const boundary = 'vp_' + Date.now();
+      const meta = JSON.stringify({ name, mimeType, parents: [parentId] });
+      let blobPart = content;
+      if (isBase64) { const bin = atob(content), arr = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i); blobPart = arr; }
+      const body = new Blob([`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`, blobPart, `\r\n--${boundary}--`]);
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', { method: 'POST', headers: { Authorization: `Bearer ${gdriveState.accessToken}`, 'Content-Type': `multipart/related; boundary=${boundary}` }, body });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      await driveRefreshFiles();
+    }
+    gdriveState.lastSync = new Date().toTimeString().slice(0, 5);
+    if (state.module === 'gdrive') renderGDriveHub(document.getElementById('moduleViewport'));
+    return true;
+  } catch (err) { showToast('Lỗi tải lên Drive: ' + err.message, 'error'); return false; }
+}
+async function driveQuickSaveSnapshot() {
+  const note = (document.getElementById('driveSnapshotNote') || {}).value || 'Sao lưu nhanh';
+  await drivePushSnapshot(note, false);
+}
+async function drivePushSnapshot(note = '', silent = false) {
+  const payload = { app: 'VINAPACO_HRMS', deviceId: getDeviceId(), updatedAt: state.updatedAt, exportedAt: new Date().toISOString(), note, staff: state.staff, decisions: state.decisions };
+  const ok = await driveUploadArtifact('snapshots', `VINAPACO_Backup_${tsName()}.json`, JSON.stringify(payload, null, 2), 'application/json', false);
+  if (ok && !silent) showToast('Đã sao lưu Snapshot lên Google Drive!');
+}
+async function driveExportExcel48Cols() {
+  const headers = ALL_48_COLS.map(c => c.label);
+  const rows = state.staff.map((e, i) => ALL_48_COLS.map(c => c.key === 'stt' ? i + 1 : (c.key === 'unitId' ? unitName(e[c.key]) : (e[c.key] ?? ''))));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([headers, ...rows]), 'Ho_So_48_Cot');
+  const b64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
+  const ok = await driveUploadArtifact('excel', `VINAPACO_48Cot_${tsName()}.xlsx`, b64, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', true);
+  if (ok) showToast('Đã xuất và lưu Excel 48 cột vào 02_Excel_48Cot!');
+}
+async function drivePushPayrollBridge() {
+  const payload = { exportedAt: new Date().toISOString(), deviceId: getDeviceId(), staff: state.staff };
+  const ok = await driveUploadArtifact('bridge', 'VINAPACO_HR_TO_PAYROLL_BRIDGE.json', JSON.stringify(payload, null, 2), 'application/json', false);
+  if (ok) showToast('Đã đẩy gói Payroll Bridge lên 03_Payroll_Bridge!');
+}
+async function driveReadFile(fileId) {
+  const m = gdriveState.config.mode;
+  if (m === 'dryrun') { const f = gdriveState.files.find(x => x.id === fileId); return f ? { name: f.name, content: f.content } : null; }
+  if (m === 'gas') { const d = await (await fetch(`${gdriveState.config.gasUrl}?action=readFile&fileId=${encodeURIComponent(fileId)}`)).json(); return d.ok ? { name: d.name, content: d.content } : null; }
+  if (m === 'oauth') { const t = await (await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, { headers: { Authorization: `Bearer ${gdriveState.accessToken}` } })).text(); return { name: 'backup.json', content: t }; }
+  return null;
+}
+function checkMultiDeviceSync() {
+  const snaps = gdriveState.files.filter(f => f.folderKey === 'snapshots');
+  if (!snaps.length) return;
+  const latest = snaps[0];
+  if (new Date(latest.modifiedTime).getTime() > new Date(state.updatedAt).getTime() + 5000) {
+    gdriveState.latestRemoteFileId = latest.id;
+    document.getElementById('syncConflictText').textContent = `Phát hiện bản mới hơn trên Google Drive (${new Date(latest.modifiedTime).toLocaleString('vi-VN')}).`;
+    document.getElementById('syncConflictBanner')?.classList.remove('hidden');
+  }
+}
+function dismissConflictBanner() { document.getElementById('syncConflictBanner')?.classList.add('hidden'); }
+function openLatestDriveRestorePreview() { if (gdriveState.latestRemoteFileId) openDriveRestorePreview(gdriveState.latestRemoteFileId); }
+async function openDriveRestorePreview(fileId) {
+  try {
+    const res = await driveReadFile(fileId);
+    if (!res || !res.content) throw new Error('Không đọc được tệp.');
+    const parsed = JSON.parse(res.content);
+    if (!Array.isArray(parsed.staff)) throw new Error('Sai định dạng JSON sao lưu.');
+    gdriveState.pendingRestore = parsed;
+    document.getElementById('driveRestoreModalBody').innerHTML = `
+      <div class="grid grid-cols-2 gap-3">
+        <div class="p-3 rounded-xl bg-slate-50 border"><div class="text-[10px] font-bold text-slate-400 uppercase">Trên máy này</div><div class="text-lg font-extrabold">${state.staff.length} CBNV</div><div class="text-slate-500">${state.decisions.length} quyết định</div></div>
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] font-bold text-emerald-700 uppercase">Trên Google Drive</div><div class="text-lg font-extrabold text-[#075638]">${parsed.staff.length} CBNV</div><div class="text-emerald-700">${(parsed.decisions || []).length} quyết định</div></div>
+      </div>
+      <div class="text-slate-600">Thiết bị sao lưu: <b>${esc(parsed.deviceId || 'Không rõ')}</b> • Lúc: <b>${esc(parsed.exportedAt || '')}</b></div>`;
+    document.getElementById('driveRestoreModal')?.classList.remove('hidden');
+  } catch (err) { showToast('Lỗi xem trước khôi phục: ' + err.message, 'error'); }
+}
+function closeDriveRestoreModal() { document.getElementById('driveRestoreModal')?.classList.add('hidden'); gdriveState.pendingRestore = null; }
+function confirmDriveRestore() {
+  if (!gdriveState.pendingRestore) return;
+  state.staff = gdriveState.pendingRestore.staff;
+  if (Array.isArray(gdriveState.pendingRestore.decisions)) state.decisions = gdriveState.pendingRestore.decisions;
+  saveState(true); dismissConflictBanner(); closeDriveRestoreModal();
+  showToast(`Đã khôi phục ${state.staff.length} CBNV từ Google Drive!`);
+  switchModule('staff360');
+}
+async function driveDeleteFile(fileId, name) {
+  const m = gdriveState.config.mode;
+  try {
+    if (m === 'dryrun') { gdriveState.files = gdriveState.files.filter(f => f.id !== fileId); safeStorage.setItem(STORAGE_KEY_GDRIVE_DRYRUN, JSON.stringify(gdriveState.files)); }
+    else if (m === 'gas') { await fetch(gdriveState.config.gasUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'deleteFile', fileId }) }); await driveRefreshFiles(); }
+    else if (m === 'oauth') { await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${gdriveState.accessToken}` } }); await driveRefreshFiles(); }
+    showToast('Đã xóa tệp ' + name); renderGDriveHub(document.getElementById('moduleViewport'));
+  } catch (err) { showToast('Lỗi xóa: ' + err.message, 'error'); }
+}
+function openAppsScriptModal() { document.getElementById('appsScriptCodeBlock').textContent = APPS_SCRIPT_CODE; document.getElementById('appsScriptModal')?.classList.remove('hidden'); }
+function closeAppsScriptModal() { document.getElementById('appsScriptModal')?.classList.add('hidden'); }
+function copyAppsScriptCode() { const ta = document.createElement('textarea'); ta.value = APPS_SCRIPT_CODE; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showToast('Đã copy toàn bộ Code.gs!'); }
+
+function renderGDriveHub(vp) {
+  const cfg = gdriveState.config;
+  const list = gdriveState.filterFolder === 'ALL' ? gdriveState.files : gdriveState.files.filter(f => f.folderKey === gdriveState.filterFolder);
+  vp.innerHTML = `
+    <div class="space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm md:text-base font-extrabold text-[#075638] uppercase">09. Kho Google Drive &amp; Đồng bộ Đa thiết bị</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Mã thiết bị: <code class="font-mono bg-emerald-50 text-[#075638] px-1.5 py-0.5 rounded">${getDeviceId()}</code> • Thư mục gốc: <b>VINAPACO_HRMS_DATA</b></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openAppsScriptModal()" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold">💻 Xem &amp; Copy Code.gs</button>
+          <button onclick="driveRefreshFiles();checkMultiDeviceSync();" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-slate-300 text-xs font-bold">↻ Kiểm tra đồng bộ</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-[#075638]">${gdriveState.connected ? '● Đã kết nối: ' + esc(gdriveState.userEmail) : '○ Chưa kết nối'}</span>
+          <label class="inline-flex items-center gap-2 font-semibold cursor-pointer"><input type="checkbox" ${cfg.autoSync ? 'checked' : ''} onchange="gdriveState.config.autoSync=this.checked;saveGDriveConfig();showToast(this.checked?'Đã bật Auto-Sync (3s)':'Đã tắt Auto-Sync')" /> Tự động sao lưu (Auto-Sync 3s)</label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          ${[
+            { id: 'oauth', t: 'A. OAuth 2.0 (Drive API v3)', d: 'Chạy trực tiếp trên Netlify' },
+            { id: 'gas', t: 'B. Apps Script Web App', d: 'Không cần Google Cloud Console' },
+            { id: 'dryrun', t: 'C. Dry-Run (Mô phỏng)', d: 'Kiểm thử cục bộ ngay lập tức' }
+          ].map(m => `<button onclick="gdriveState.config.mode='${m.id}';saveGDriveConfig();renderGDriveHub(document.getElementById('moduleViewport'))" class="p-3 rounded-xl border text-left ${cfg.mode === m.id ? 'border-[#087b4b] bg-emerald-50 ring-1 ring-[#087b4b]' : 'border-slate-200 hover:bg-slate-50'}"><div class="font-extrabold text-[#075638]">${m.t}</div><div class="text-[11px] text-slate-500">${m.d}</div></button>`).join('')}
+        </div>
+        ${cfg.mode === 'oauth' ? `<div class="flex flex-col sm:flex-row gap-2"><input value="${esc(cfg.clientId)}" oninput="gdriveState.config.clientId=this.value;saveGDriveConfig()" placeholder="Dán Google OAuth 2.0 Client ID..." class="flex-1 min-h-[40px] border rounded-xl px-3 text-xs" /><button onclick="connectGDrive()" class="min-h-[40px] px-5 rounded-xl bg-[#087b4b] text-white text-xs font-extrabold">Kết nối OAuth 2.0</button></div>`
+        : (cfg.mode === 'gas' ? `<div class="flex flex-col sm:flex-row gap-2"><input value="${esc(cfg.gasUrl)}" oninput="gdriveState.config.gasUrl=this.value;saveGDriveConfig()" placeholder="Dán URL Web App (https://script.google.com/macros/s/.../exec)" class="flex-1 min-h-[40px] border rounded-xl px-3 text-xs" /><button onclick="connectGDrive()" class="min-h-[40px] px-5 rounded-xl bg-[#087b4b] text-white text-xs font-extrabold">Kết nối Web App</button></div>`
+        : `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">Đang ở chế độ <b>Dry-Run</b> mô phỏng. Chọn Chế độ A hoặc B để lưu thật lên Google Drive của bạn.</div>`)}
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-2 text-xs">
+        <input id="driveSnapshotNote" placeholder="Ghi chú phiên bản (vd: Chốt quân số tháng 12/2026)..." class="lg:col-span-5 min-h-[40px] border rounded-xl px-3" />
+        <button onclick="driveQuickSaveSnapshot()" class="lg:col-span-3 min-h-[40px] px-3 rounded-xl bg-[#087b4b] text-white font-extrabold">☁️ Push JSON Snapshot</button>
+        <button onclick="driveExportExcel48Cols()" class="lg:col-span-2 min-h-[40px] px-3 rounded-xl bg-emerald-50 text-[#075638] border border-emerald-200 font-bold">📊 Excel 48 cột</button>
+        <button onclick="drivePushPayrollBridge()" class="lg:col-span-2 min-h-[40px] px-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200 font-bold">🔗 Payroll Bridge</button>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2 text-xs">
+          <b class="text-[#075638]">Danh sách tệp trên Drive (${list.length})</b>
+          <div class="flex flex-wrap gap-1">${['ALL', 'snapshots', 'excel', 'bridge'].map(k => `<button onclick="gdriveState.filterFolder='${k}';renderGDriveHub(document.getElementById('moduleViewport'))" class="px-2.5 py-1 rounded-full border font-semibold ${gdriveState.filterFolder === k ? 'bg-[#087b4b] text-white border-[#087b4b]' : 'bg-white text-slate-600'}">${k === 'ALL' ? 'Tất cả' : k}</button>`).join('')}</div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full hr-table border-collapse">
+            <thead><tr><th>Tên tệp</th><th>Thư mục</th><th>Dung lượng</th><th>Cập nhật</th><th>Thao tác</th></tr></thead>
+            <tbody>${list.length ? list.map(f => `
+              <tr>
+                <td class="font-semibold">${esc(f.name)}</td>
+                <td>${esc(f.folderName || f.folderKey)}</td>
+                <td class="text-right tabular-nums">${formatBytes(f.size)}</td>
+                <td class="text-center tabular-nums">${new Date(f.modifiedTime).toLocaleString('vi-VN')}</td>
+                <td class="text-center space-x-1">
+                  ${f.folderKey === 'snapshots' ? `<button onclick="openDriveRestorePreview('${f.id}')" class="px-2.5 py-1 rounded bg-emerald-50 text-[#075638] border border-emerald-200 font-bold">Khôi phục</button>` : ''}
+                  <button onclick="driveDeleteFile('${f.id}','${esc(f.name)}')" class="px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold">Xóa</button>
+                </td>
+              </tr>`).join('') : `<tr><td colspan="5" class="py-8 text-center text-slate-400">Chưa có tệp nào trên Drive.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ============================================================================
+// 6. KHỞI TẠO
+// ============================================================================
+window.addEventListener('DOMContentLoaded', () => {
+  loadState();
+  loadGDriveConfig();
+  switchModule('staff360');
+});
+</script>
+</body>
+</html>
